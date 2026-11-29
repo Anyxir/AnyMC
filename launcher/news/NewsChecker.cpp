@@ -63,6 +63,14 @@ void NewsChecker::reloadNews()
 
     qDebug() << "Reloading news.";
 
+    // AnyMC ships without a news feed until one is configured. Skip the request
+    // instead of starting a job that is guaranteed to fail.
+    if (m_feedUrl.isEmpty())
+    {
+        qDebug() << "No news feed configured.";
+        return;
+    }
+
     NetJob* job = new NetJob("News RSS Feed", m_network);
     job->addNetAction(Net::Download::makeByteArray(m_feedUrl, &newsData));
     QObject::connect(job, &NetJob::succeeded, this,

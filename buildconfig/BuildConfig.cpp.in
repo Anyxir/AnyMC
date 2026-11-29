@@ -107,6 +107,14 @@ Config::Config()
         VERSION_CHANNEL = "unknown";
     }
 
+    // AnyMC ships without a release channel until an update feed is configured.
+    // Without one, the channel is informational only and must not leak a branch
+    // name such as "master" into the window title.
+    if (!UPDATER_ENABLED)
+    {
+        VERSION_CHANNEL = "stable";
+    }
+
     NEWS_RSS_URL = "@Launcher_NEWS_RSS_URL@";
     NEWS_OPEN_URL = "@Launcher_NEWS_OPEN_URL@";
     HELP_URL = "@Launcher_HELP_URL@";
