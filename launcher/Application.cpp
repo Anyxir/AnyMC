@@ -523,8 +523,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("AutoUpdate", true);
 
         // Theming
-        m_settings->registerSetting("IconTheme", QString("pe_colored"));
-        m_settings->registerSetting("ApplicationTheme", QString("system"));
+        m_settings->registerSetting("IconTheme", QString("anymc"));
+        m_settings->registerSetting("ApplicationTheme", QString("dark"));
 
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
@@ -1341,7 +1341,7 @@ QIcon Application::getThemedIcon(const QString& name)
 {
     if (name == "logo")
     {
-        return QIcon(":/org.polymc.PolyMC.svg");
+        return QIcon(":/AnyMC.svg");
     }
     return QIcon::fromTheme(name);
 }

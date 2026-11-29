@@ -3,7 +3,7 @@
 #endif
 #include <windows.h>
 
-IDI_ICON1               ICON    DISCARDABLE     "polymc.ico"
+IDI_ICON1               ICON    DISCARDABLE     "AnyMC.ico"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION     @Launcher_VERSION_NAME4_COMMA@
@@ -14,10 +14,10 @@ BEGIN
         BEGIN
                 BLOCK "000004b0"
                 BEGIN
-                        VALUE "CompanyName", "MultiMC & PolyMC Contributors"
-                        VALUE "FileDescription", "PolyMC"
+                        VALUE "CompanyName", "AnyMC Contributors"
+                        VALUE "FileDescription", "AnyMC Launcher"
                         VALUE "FileVersion", "@Launcher_VERSION_NAME4@"
-                        VALUE "ProductName", "PolyMC"
+                        VALUE "ProductName", "AnyMC"
                         VALUE "ProductVersion", "@Launcher_VERSION_NAME4@"
                 END
         END

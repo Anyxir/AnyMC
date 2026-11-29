@@ -1,6 +1,8 @@
 #include "DarkTheme.h"
 
+#include <QFile>
 #include <QObject>
+#include <QDebug>
 
 QString DarkTheme::id()
 {
@@ -31,8 +33,9 @@ QPalette DarkTheme::colorScheme()
     darkPalette.setColor(QPalette::ButtonText, Qt::white);
     darkPalette.setColor(QPalette::BrightText, Qt::red);
     darkPalette.setColor(QPalette::Link, QColor(47, 163, 198));
-    darkPalette.setColor(QPalette::Highlight, QColor(145, 205, 92));
-    darkPalette.setColor(QPalette::HighlightedText, Qt::black);
+    // AnyMC accent — emerald green, single accent used for selection, focus and progress.
+    darkPalette.setColor(QPalette::Highlight, QColor(0x1b, 0xd9, 0x6a));
+    darkPalette.setColor(QPalette::HighlightedText, QColor(0x0d, 0x0d, 0x0d));
     darkPalette.setColor(QPalette::PlaceholderText, Qt::darkGray);
     return fadeInactive(darkPalette, fadeAmount(), fadeColor());
 }
@@ -54,6 +57,18 @@ bool DarkTheme::hasStyleSheet()
 
 QString DarkTheme::appStyleSheet()
 {
-    return "QToolTip { color: #ffffff; background-color: #2a82da; border: 1px "
-           "solid white; }";
+    // AnyMC design system — kept in the resource file so it is compiled in,
+    // versioned with the source and never written to the user's data folder.
+    static QString cached;
+    if (cached.isNull()) {
+        QFile file(":/themes/anymc_theme.qss");
+        if (file.open(QFile::ReadOnly | QFile::Text)) {
+            cached = QString::fromUtf8(file.readAll());
+        } else {
+            qWarning() << "AnyMC: stylesheet resource not found, falling back to default tooltip style.";
+            cached = "QToolTip { color: #ffffff; background-color: #2a82da; border: "
+                     "1px solid white; }";
+        }
+    }
+    return cached;
 }

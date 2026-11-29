@@ -76,6 +76,13 @@ LauncherPage::LauncherPage(QWidget* parent)
     : QWidget(parent), ui(new Ui::LauncherPage)
 {
     ui->setupUi(this);
+
+    // AnyMC ships a single dark theme. The selector stays in the .ui and in the
+    // code (so it can be restored), but is not part of the settings interface.
+    if (ui->themeColorsLabel)
+        ui->themeColorsLabel->hide();
+    if (ui->themeComboBoxColors)
+        ui->themeComboBoxColors->hide();
     auto origForeground =
         ui->fontPreview->palette().color(ui->fontPreview->foregroundRole());
     auto origBackground =
