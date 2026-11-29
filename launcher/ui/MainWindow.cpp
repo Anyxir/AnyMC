@@ -100,6 +100,7 @@
 #include "ui/instanceview/InstanceView.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/widgets/LabeledToolButton.h"
+#include "ui/widgets/AnyMCSidebar.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -331,6 +332,11 @@ public:
     QVBoxLayout* centralLayout = nullptr;
     QLineEdit* instanceSearch = nullptr;
     QStatusBar* statusBar = nullptr;
+
+    // AnyMC navigation shell
+    QWidget* sidebarShell = nullptr;
+    class AnyMCSidebar* sidebarWidget = nullptr;
+    QStackedWidget* sectionStack = nullptr;
 
     QMenuBar* menuBar = nullptr;
     QMenu* fileMenu;
@@ -1065,7 +1071,48 @@ public:
         instanceSearch->setFocusPolicy(Qt::StrongFocus);
         centralLayout->addWidget(instanceSearch);
 
-        MainWindow->setCentralWidget(centralWidget);
+        // AnyMC shell: permanent sidebar on the left, sections stacked on the
+        // right. The instance view keeps its own page and is untouched.
+        sidebarShell = new QWidget(MainWindow);
+        sidebarShell->setObjectName(QStringLiteral("sidebarShell"));
+        auto shellLayout = new QHBoxLayout(sidebarShell);
+        shellLayout->setContentsMargins(0, 0, 0, 0);
+        shellLayout->setSpacing(0);
+
+        sidebarWidget = new AnyMCSidebar(sidebarShell);
+        shellLayout->addWidget(sidebarWidget);
+
+        sectionStack = new QStackedWidget(sidebarShell);
+        sectionStack->setObjectName(QStringLiteral("sectionStack"));
+        sectionStack->addWidget(centralWidget);  // Instances page
+
+        // Placeholders for the sections built in the next tranches. Each one
+        // states its purpose, so no entry in the sidebar leads nowhere.
+        auto placeholder = [this](const QString& objectName, const QString& title) {
+            auto page = new QWidget(sectionStack);
+            page->setObjectName(objectName);
+            auto pageLayout = new QVBoxLayout(page);
+            pageLayout->setContentsMargins(24, 24, 24, 24);
+            auto label = new QLabel(title, page);
+            label->setObjectName(QStringLiteral("sectionTitle"));
+            pageLayout->addWidget(label);
+            pageLayout->addStretch(1);
+            return page;
+        };
+        sectionStack->addWidget(placeholder("homePage", QApplication::translate("MainWindow", "Accueil")));
+        sectionStack->addWidget(placeholder("discoverPage", QApplication::translate("MainWindow", "Decouvrir")));
+        sectionStack->addWidget(placeholder("downloadsPage", QApplication::translate("MainWindow", "Telechargements")));
+        sectionStack->addWidget(placeholder("accountsPage", QApplication::translate("MainWindow", "Comptes")));
+        sectionStack->addWidget(placeholder("settingsPage", QApplication::translate("MainWindow", "Parametres")));
+
+        shellLayout->addWidget(sectionStack, 1);
+
+        connect(sidebarWidget, &AnyMCSidebar::sectionSelected, MainWindow, [this](AnyMCSidebar::Section section) {
+            sectionStack->setCurrentIndex(int(section));
+        });
+        sidebarWidget->setCurrentSection(AnyMCSidebar::Instances);
+
+        MainWindow->setCentralWidget(sidebarShell);
 
         createStatusBar(MainWindow);
         createNewsToolbar(MainWindow);

@@ -927,6 +927,7 @@ SET(LAUNCHER_SOURCES
     ui/widgets/ProgressWidget.cpp
     ui/widgets/WideBar.h
     ui/widgets/WideBar.cpp
+    ui/widgets/AnyMCSidebar.cpp
     ui/widgets/RemoteTextBrowser.h
     ui/widgets/RemoteTextBrowser.cpp
 

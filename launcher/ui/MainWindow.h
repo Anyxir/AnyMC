@@ -47,6 +47,7 @@
 #include <QString>
 #include <QPoint>
 #include <QModelIndex>
+#include <QStackedWidget>
 
 #include "BaseInstance.h"
 #include "QObjectPtr.h"
