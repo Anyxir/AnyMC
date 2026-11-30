@@ -1236,8 +1236,11 @@ public:
         helpMenuButton->setText(tr("Help"));
         if (instanceSearch)
         {
-            instanceSearch->setPlaceholderText(tr("Search instances..."));
-            instanceSearch->setAccessibleName(tr("Search instances"));
+            // AnyMC n'a pas encore sa propre plateforme de traduction : tant
+            // qu'un libelle n'est pas traduit, on retombe sur le francais,
+            // langue de travail du projet.
+            instanceSearch->setPlaceholderText(frenchFallback(tr("Search instances..."), tr("Rechercher une instance...")));
+            instanceSearch->setAccessibleName(frenchFallback(tr("Search instances"), tr("Rechercher une instance")));
         }
 
         // playtime counter

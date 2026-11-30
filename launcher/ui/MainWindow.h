@@ -203,6 +203,12 @@ private slots:
     void startTask(Task* task);
     void addDownloadEntry(Task* task);
 
+    /*! Repli francais tant qu'AnyMC n'a pas sa traduction pour un libelle. */
+    static QString frenchFallback(const QString& translated, const QString& french)
+    {
+        return translated.compare(french, Qt::CaseInsensitive) == 0 ? translated : french;
+    }
+
     void updateAvailable(const GoUpdate::Status& status);
 
     void updateNotAvailable();
