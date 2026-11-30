@@ -654,6 +654,7 @@ SET(LAUNCHER_SOURCES
     resources/backgrounds/backgrounds.qrc
     resources/multimc/multimc.qrc
     resources/anymc/anymc_icons.qrc
+    resources/fonts/fonts.qrc
     resources/pe_dark/pe_dark.qrc
     resources/pe_light/pe_light.qrc
     resources/pe_colored/pe_colored.qrc
@@ -1035,6 +1036,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/iOS/iOS.qrc
     resources/flat/flat.qrc
     resources/documents/documents.qrc
+    resources/fonts/fonts.qrc
     ../${Launcher_Branding_LogoQRC}
 )
 

@@ -52,6 +52,9 @@
 #include <QString>
 #endif
 
+#include <QFont>
+#include <QFontDatabase>
+
 int main(int argc, char* argv[])
 {
 #ifdef BREAK_INFINITE_LOOP
@@ -72,6 +75,24 @@ int main(int argc, char* argv[])
 
     // initialize Qt
     Application app(argc, argv);
+
+    // AnyMC : police unique et moderne, embarque dans l'application.
+    // Doit etre fait apres la creation de QApplication.
+    Q_INIT_RESOURCE(fonts);
+    if (QFontDatabase::addApplicationFont(":/fonts/Inter-Regular.ttf") < 0
+        || QFontDatabase::addApplicationFont(":/fonts/Inter-Medium.ttf") < 0
+        || QFontDatabase::addApplicationFont(":/fonts/Inter-SemiBold.ttf") < 0
+        || QFontDatabase::addApplicationFont(":/fonts/Inter-Bold.ttf") < 0)
+    {
+        qWarning("AnyMC: police Inter introuvable, police systeme utilisee.");
+    }
+    else
+    {
+        QFont appFont("Inter");
+        appFont.setPixelSize(13);
+        app.setFont(appFont);
+        app.setStyleSheet(QStringLiteral("QWidget { font-family: \"Inter\"; }"));
+    }
 
 #ifdef __APPLE__
     QFont f = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
@@ -99,6 +120,7 @@ int main(int argc, char* argv[])
             Q_INIT_RESOURCE(pe_colored);
             Q_INIT_RESOURCE(anymc_icons);
             Q_INIT_RESOURCE(anymc_theme);
+            Q_INIT_RESOURCE(fonts);
             Q_INIT_RESOURCE(OSX);
             Q_INIT_RESOURCE(iOS);
             Q_INIT_RESOURCE(flat);
