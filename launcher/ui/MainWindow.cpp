@@ -79,6 +79,8 @@
 #include <QShortcut>
 #include <QPushButton>
 #include <QHBoxLayout>
+#include <QScrollArea>
+#include <QMessageBox>
 
 #include <BaseInstance.h>
 #include <InstanceList.h>
@@ -105,6 +107,10 @@
 #include "ui/widgets/AnyMCSidebar.h"
 #include "ui/widgets/PageContainer.h"
 #include "ui/widgets/PlayCard.h"
+#include "ui/widgets/PackCard.h"
+#include "anypacks/PackIndex.h"
+#include "anypacks/AnyMCPackInstallTask.h"
+#include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -350,6 +356,11 @@ public:
     // AnyMC navigation shell (sidebar + stacked sections)
     PageContainer* settingsPages = nullptr;
     class PlayCard* playCard = nullptr;
+    QScrollArea* packScroll = nullptr;
+    QWidget* packContainer = nullptr;
+    QLabel* m_packStatus = nullptr;
+    QVector<class PackCard*> m_packCards;
+    QPushButton* reloadPacksButton = nullptr;
 
     TranslatedAction actionCloseWindow;
 
@@ -1146,8 +1157,26 @@ public:
             connect(importZip, &QPushButton::clicked, MainWindow,
                     [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "addInstance", QString()); });
             row->addWidget(importZip);
+            reloadPacksButton = new QPushButton(QApplication::translate("MainWindow", "Actualiser les paquets"), discoverPage);
+            reloadPacksButton->setObjectName(QStringLiteral("reloadPacksButton"));
+            row->addWidget(reloadPacksButton);
             row->addStretch(1);
             box->insertLayout(1, row);
+
+            // Paquets publies par AnyMC Packs.
+            packContainer = new QWidget(discoverPage);
+            auto packLayout = new QVBoxLayout(packContainer);
+            packLayout->setContentsMargins(0, 0, 0, 0);
+            packLayout->setSpacing(10);
+            packScroll = new QScrollArea(discoverPage);
+            packScroll->setWidget(packContainer);
+            packScroll->setWidgetResizable(true);
+            packScroll->setFrameShape(QFrame::NoFrame);
+            box->insertWidget(2, packScroll, 1);
+
+            m_packStatus = new QLabel(QApplication::translate("MainWindow", "Chargement du catalogue AnyMC Packs..."), discoverPage);
+            m_packStatus->setObjectName(QStringLiteral("sectionSubtitle"));
+            box->insertWidget(3, m_packStatus);
         }
         sectionStack->addWidget(discoverPage);  // Decouvrir
 
@@ -1246,6 +1275,16 @@ MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), ui(new MainWindow::Ui)
 {
     ui->setupUi(this);
+
+    // Catalogue AnyMC Packs : recupere au demarrage, rafraichissable a la demande.
+    m_packIndex = new PackIndex(this);
+    connect(m_packIndex, &PackIndex::packsReady, this, &MainWindow::anyMCPacksReady);
+    connect(m_packIndex, &PackIndex::failed, this, &MainWindow::anyMCPacksFailed);
+    if (ui->reloadPacksButton)
+    {
+        connect(ui->reloadPacksButton, &QPushButton::clicked, this, &MainWindow::reloadAnyMCPacks);
+    }
+    reloadAnyMCPacks();
 
     // Qt doesn't like vertical moving toolbars, so we have to force them...
     // See https://github.com/PolyMC/PolyMC/issues/493
@@ -2930,6 +2969,70 @@ void MainWindow::instanceDataChanged(const QModelIndex& topLeft,
     if (test.contains(current))
     {
         instanceChanged(current, current);
+    }
+}
+
+void MainWindow::reloadAnyMCPacks()
+{
+    if (ui->m_packStatus)
+    {
+        ui->m_packStatus->setText(tr("Chargement du catalogue AnyMC Packs..."));
+    }
+    if (m_packIndex)
+    {
+        m_packIndex->reload();
+    }
+}
+
+void MainWindow::anyMCPacksReady(const QVector<AnyMCPack>& packs)
+{
+    if (ui->m_packStatus)
+    {
+        ui->m_packStatus->clear();
+    }
+    if (!ui->packContainer)
+    {
+        return;
+    }
+
+    auto layout = ui->packContainer->layout();
+    while (auto item = layout->takeAt(0))
+    {
+        delete item->widget();
+        delete item;
+    }
+    ui->m_packCards.clear();
+
+    for (const auto& pack : packs)
+    {
+        auto card = new PackCard(pack, ui->packContainer);
+        connect(card, &PackCard::installRequested, this, [this](const AnyMCPack& pack) {
+            auto task = new AnyMCPackInstallTask(pack, this);
+            connect(task, &Task::failed, this, [](const QString& reason) {
+                CustomMessageBox::selectable(nullptr, tr("Erreur"), reason, QMessageBox::Critical)->show();
+            });
+            connect(task, &Task::succeeded, this, [this, task]() {
+                CustomMessageBox::selectable(
+                    nullptr, tr("Installation terminee"),
+                    tr("%1 fichiers installes dans l'instance %2.").arg(task->installedFiles().size()).arg(task->instanceId()),
+                    QMessageBox::Information)->show();
+            });
+            startTask(task);
+        });
+        layout->addWidget(card);
+        ui->m_packCards.append(card);
+    }
+    if (auto box = qobject_cast<QVBoxLayout*>(layout))
+    {
+        box->addStretch(1);
+    }
+}
+
+void MainWindow::anyMCPacksFailed(const QString& reason)
+{
+    if (ui->m_packStatus)
+    {
+        ui->m_packStatus->setText(reason);
     }
 }
 

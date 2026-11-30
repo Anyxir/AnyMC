@@ -228,6 +228,12 @@ private slots:
 
     void globalSettingsClosed();
 
+    /* AnyMC Packs : catalogue, installation des paquets publies. */
+    void reloadAnyMCPacks();
+public slots:
+    void anyMCPacksReady(const QVector<class AnyMCPack>& packs);
+    void anyMCPacksFailed(const QString& reason);
+
 #ifndef Q_OS_MACOS
     void keyReleaseEvent(QKeyEvent* event) override;
 #endif
@@ -273,6 +279,9 @@ private:
     KonamiCode* secretEventFilter = nullptr;
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
+
+    // Catalogue AnyMC Packs (page Decouvrir)
+    class PackIndex* m_packIndex = nullptr;
 
     InstancePtr m_selectedInstance;
     QString m_currentInstIcon;

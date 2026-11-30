@@ -555,6 +555,18 @@ set(PACKWIZ_SOURCES
     modplatform/packwiz/Packwiz.cpp
 )
 
+set(ANYMC_PACKS_SOURCES
+    anypacks/AnyMCPack.h
+    anypacks/PackCatalog.h
+    anypacks/PackCatalog.cpp
+    anypacks/PackIndex.h
+    anypacks/PackIndex.cpp
+    anypacks/AnyMCPackInstallTask.h
+    anypacks/AnyMCPackInstallTask.cpp
+    ui/widgets/PackCard.h
+    ui/widgets/PackCard.cpp
+)
+
 
 set(TECHNIC_SOURCES
     modplatform/technic/SingleZipPackInstallTask.h
@@ -605,6 +617,7 @@ set(LOGIC_SOURCES
     ${MODRINTH_SOURCES}
     ${FTB_SOURCES}
     ${PACKWIZ_SOURCES}
+    ${ANYMC_PACKS_SOURCES}
     ${TECHNIC_SOURCES}
     ${ATLAUNCHER_SOURCES}
 )
