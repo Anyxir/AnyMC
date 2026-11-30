@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+﻿// SPDX-License-Identifier: GPL-3.0-only
 /*
  *  PolyMC - Minecraft Launcher
  *  Copyright (C) 2022 Sefa Eyeoglu <contact@scrumplex.net>
@@ -55,7 +55,6 @@
 #include "updater/GoUpdate.h"
 
 class LaunchController;
-class NewsChecker;
 class QToolButton;
 class InstanceProxyModel;
 class LabeledToolButton;
@@ -139,9 +138,7 @@ private slots:
 
     void on_actionOpenWiki_triggered();
 
-    void on_actionMoreNews_triggered();
 
-    void newsButtonClicked();
 
     void on_actionLaunchInstance_triggered();
 
@@ -215,7 +212,6 @@ private slots:
 
     void repopulateAccountsMenu();
 
-    void updateNewsLabel();
 
     void updateCat();
 
@@ -271,14 +267,12 @@ private:
     // these are managed by Qt's memory management model!
     InstanceView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;
-    QToolButton* newsLabel = nullptr;
     QLabel* m_statusLeft = nullptr;
     QLabel* m_statusCenter = nullptr;
     QMenu* accountMenu = nullptr;
     QToolButton* accountMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;
 
-    unique_qobject_ptr<NewsChecker> m_newsChecker;
 
     // Catalogue AnyMC Packs (page Decouvrir)
     class PackIndex* m_packIndex = nullptr;

@@ -91,8 +91,7 @@
 #include <minecraft/auth/AccountList.h>
 #include <minecraft/auth/MinecraftAccount.h>
 #include <net/Mode.h>
-#include <news/NewsChecker.h>
-#include <news/NewsEntry.h>
+// AnyMC n'embarque pas de fil d'actualites.
 #include <settings/SettingsObject.h>
 #include <tools/BaseProfiler.h>
 #include <updater/DownloadTask.h>
@@ -112,7 +111,6 @@
 #include "anypacks/AnyMCPackInstallTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/NewInstanceDialog.h"
-#include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/dialogs/AboutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -289,7 +287,6 @@ public:
     // TranslatedAction actionRefresh;
     TranslatedAction actionCheckUpdate;
     TranslatedAction actionSettings;
-    TranslatedAction actionMoreNews;
     TranslatedAction actionManageAccounts;
     TranslatedAction actionLaunchInstance;
     TranslatedAction actionKillInstance;
@@ -365,11 +362,9 @@ public:
     TranslatedAction actionCloseWindow;
 
     TranslatedAction actionOpenWiki;
-    TranslatedAction actionNewsMenuBar;
 
     TranslatedToolbar mainToolBar;
     TranslatedToolbar instanceToolBar;
-    TranslatedToolbar newsToolBar;
     QVector<TranslatedToolbar*> all_toolbars;
 
     void createMainToolbarActions(MainWindow* MainWindow)
@@ -660,7 +655,6 @@ public:
         helpMenu->setSeparatorsCollapsible(false);
         helpMenu->addAction(actionAbout);
         helpMenu->addAction(actionOpenWiki);
-        helpMenu->addAction(actionNewsMenuBar);
         helpMenu->addSeparator();
         if (!BuildConfig.BUG_TRACKER_URL.isEmpty())
         {
@@ -704,16 +698,6 @@ public:
         connect(actionOpenWiki, &QAction::triggered, MainWindow,
                 &MainWindow::on_actionOpenWiki_triggered);
         all_actions.append(&actionOpenWiki);
-
-        actionNewsMenuBar = TranslatedAction(MainWindow);
-        actionNewsMenuBar->setObjectName(QStringLiteral("actionNewsMenuBar"));
-        actionNewsMenuBar.setTextId(
-            QT_TRANSLATE_NOOP("MainWindow", "%1 &News"));
-        actionNewsMenuBar.setTooltipId(
-            QT_TRANSLATE_NOOP("MainWindow", "Open the %1 wiki"));
-        connect(actionNewsMenuBar, &QAction::triggered, MainWindow,
-                &MainWindow::on_actionMoreNews_triggered);
-        all_actions.append(&actionNewsMenuBar);
     }
 
     // "Instance actions" are actions that require an instance to be selected
@@ -742,33 +726,7 @@ public:
         MainWindow->setStatusBar(statusBar);
     }
 
-    void createNewsToolbar(QMainWindow* MainWindow)
-    {
-        newsToolBar = TranslatedToolbar(MainWindow);
-        newsToolBar->setObjectName(QStringLiteral("newsToolBar"));
-        newsToolBar->setMovable(true);
-        newsToolBar->setAllowedAreas(Qt::TopToolBarArea |
-                                     Qt::BottomToolBarArea);
-        newsToolBar->setIconSize(QSize(16, 16));
-        newsToolBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        newsToolBar->setFloatable(false);
-        newsToolBar->setWindowTitle(
-            QT_TRANSLATE_NOOP("MainWindow", "News Toolbar"));
-
-        actionMoreNews = TranslatedAction(MainWindow);
-        actionMoreNews->setObjectName(QStringLiteral("actionMoreNews"));
-        actionMoreNews->setIcon(APPLICATION->getThemedIcon("news"));
-        actionMoreNews.setTextId(
-            QT_TRANSLATE_NOOP("MainWindow", "More news..."));
-        actionMoreNews.setTooltipId(QT_TRANSLATE_NOOP(
-            "MainWindow",
-            "Open the development blog to read more news about %1."));
-        all_actions.append(&actionMoreNews);
-        newsToolBar->addAction(actionMoreNews);
-
-        all_toolbars.append(&newsToolBar);
-        MainWindow->addToolBar(Qt::BottomToolBarArea, newsToolBar);
-    }
+    // AnyMC n'embarque pas de fil d'actualites : createNewsToolbar supprime.
 
     void createInstanceActions(QMainWindow* MainWindow)
     {
@@ -1229,7 +1187,6 @@ public:
         MainWindow->setCentralWidget(sidebarShell);
 
         createStatusBar(MainWindow);
-        createNewsToolbar(MainWindow);
         createInstanceToolbar(MainWindow);
 
         MainWindow->updateToolsMenu();
@@ -1309,23 +1266,7 @@ MainWindow::MainWindow(QWidget* parent)
                 &MainWindow::konamiTriggered);
     }
 
-    // Add the news label to the news toolbar.
-    {
-        m_newsChecker.reset(
-            new NewsChecker(APPLICATION->network(), BuildConfig.NEWS_RSS_URL));
-        newsLabel = new QToolButton();
-        newsLabel->setIcon(APPLICATION->getThemedIcon("news"));
-        newsLabel->setSizePolicy(QSizePolicy::Expanding,
-                                 QSizePolicy::Preferred);
-        newsLabel->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        newsLabel->setFocusPolicy(Qt::NoFocus);
-        ui->newsToolBar->insertWidget(ui->actionMoreNews, newsLabel);
-        QObject::connect(newsLabel, &QAbstractButton::clicked, this,
-                         &MainWindow::newsButtonClicked);
-        QObject::connect(m_newsChecker.get(), &NewsChecker::newsLoaded, this,
-                         &MainWindow::updateNewsLabel);
-        updateNewsLabel();
-    }
+    // AnyMC n'embarque pas de fil d'actualites : rien a charger ici.
 
     // Create the instance list widget
     {
@@ -1448,12 +1389,6 @@ MainWindow::MainWindow(QWidget* parent)
 
     // TODO: refresh accounts here?
     // auto accounts = APPLICATION->accounts();
-
-    // load the news
-    {
-        m_newsChecker->reloadNews();
-        updateNewsLabel();
-    }
 
     if (BuildConfig.UPDATER_ENABLED)
     {
@@ -2003,32 +1938,6 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
         }
     }
     return QMainWindow::eventFilter(obj, ev);
-}
-
-void MainWindow::updateNewsLabel()
-{
-    if (m_newsChecker->isLoadingNews())
-    {
-        newsLabel->setText(tr("Loading news..."));
-        newsLabel->setEnabled(false);
-        ui->actionMoreNews->setVisible(false);
-    }
-    else
-    {
-        QList<NewsEntryPtr> entries = m_newsChecker->getNewsEntries();
-        if (entries.length() > 0)
-        {
-            newsLabel->setText(entries[0]->title);
-            newsLabel->setEnabled(true);
-            ui->actionMoreNews->setVisible(true);
-        }
-        else
-        {
-            newsLabel->setText(tr("No news available."));
-            newsLabel->setEnabled(false);
-            ui->actionMoreNews->setVisible(false);
-        }
-    }
 }
 
 void MainWindow::updateAvailable(const GoUpdate::Status& status)
@@ -2651,21 +2560,6 @@ void MainWindow::on_actionReportBug_triggered()
 void MainWindow::on_actionOpenWiki_triggered()
 {
     DesktopServices::openUrl(QUrl(BuildConfig.HELP_URL.arg("")));
-}
-
-void MainWindow::on_actionMoreNews_triggered()
-{
-    auto entries = m_newsChecker->getNewsEntries();
-    NewsDialog news_dialog(entries, this);
-    news_dialog.exec();
-}
-
-void MainWindow::newsButtonClicked()
-{
-    auto entries = m_newsChecker->getNewsEntries();
-    NewsDialog news_dialog(entries, this);
-    news_dialog.toggleArticleList();
-    news_dialog.exec();
 }
 
 void MainWindow::on_actionAbout_triggered()
