@@ -290,6 +290,11 @@
             </property>
             <item>
              <property name="text">
+              <string>AnyMC (Recommandé)</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
               <string>Simple (Colored Icons)</string>
              </property>
             </item>

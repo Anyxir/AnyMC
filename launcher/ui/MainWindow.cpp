@@ -540,9 +540,7 @@ public:
     void createMainToolbar(QMainWindow* MainWindow)
     {
         mainToolBar = TranslatedToolbar(MainWindow);
-        mainToolBar->setVisible(
-            menuBar->isNativeMenuBar() ||
-            !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
+        mainToolBar->hide();
         mainToolBar->setObjectName(QStringLiteral("mainToolBar"));
         mainToolBar->setMovable(true);
         mainToolBar->setAllowedAreas(Qt::TopToolBarArea |
@@ -606,9 +604,10 @@ public:
         mainToolBar->addAction(actionCAT);
 
         // AnyMC : la barre du haut est supprimee. Ses boutons (dossiers, aide,
-        // comptes) sont deplaces dans le pied de la sidebar par
-        // MainWindow::createShellFooter(). La barre est creee mais jamais
-        // ajoutee a la fenetre, afin de ne perdre aucun widget.
+        // comptes) sont deplaces dans la barre d'etat par
+        // MainWindow::createShellFooter(). La barre est creee pour conserver
+        // ses widgets mais reste cachee en permanence.
+        mainToolBar->setParent(nullptr);
     }
 
     void createMenuBar(QMainWindow* MainWindow)
@@ -1415,7 +1414,12 @@ MainWindow::MainWindow(QWidget* parent)
     QWidgetAction* accountMenuButtonAction = new QWidgetAction(this);
     accountMenuButtonAction->setDefaultWidget(accountMenuButton);
 
-    ui->mainToolBar->addAction(accountMenuButtonAction);
+    // AnyMC : le bouton de comptes vit dans la barre d'etat (la barre du haut
+    // est supprimee).
+    if (statusBar())
+    {
+        statusBar()->addPermanentWidget(accountMenuButton);
+    }
 
     // Update the menu when the active account changes.
     connect(APPLICATION->accounts().get(), &AccountList::defaultAccountChanged,
@@ -1619,9 +1623,8 @@ void MainWindow::updateMainToolBar()
 {
     ui->menuBar->setVisible(
         APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
-    ui->mainToolBar->setVisible(
-        ui->menuBar->isNativeMenuBar() ||
-        !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
+    // AnyMC : la barre du haut est supprimee definitivement.
+    ui->mainToolBar->hide();
 }
 
 void MainWindow::selectFirstInstance()
