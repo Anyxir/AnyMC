@@ -107,6 +107,7 @@
 #include "ui/widgets/PageContainer.h"
 #include "ui/widgets/PlayCard.h"
 #include "ui/widgets/PackCard.h"
+#include "ui/widgets/DownloadRow.h"
 #include "anypacks/PackIndex.h"
 #include "anypacks/AnyMCPackInstallTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -358,6 +359,8 @@ public:
     QLabel* m_packStatus = nullptr;
     QVector<class PackCard*> m_packCards;
     QPushButton* reloadPacksButton = nullptr;
+    QWidget* downloadList = nullptr;
+    QVBoxLayout* downloadListLayout = nullptr;
 
     TranslatedAction actionCloseWindow;
 
@@ -1138,8 +1141,25 @@ public:
         }
         sectionStack->addWidget(discoverPage);  // Decouvrir
 
-        // --- Telechargements : livre en tranche 2C ---
-        sectionStack->addWidget(placeholder("downloadsPage", QApplication::translate("MainWindow", "Telechargements")));
+        // --- Telechargements : le moteur de taches existant, jamais un second moteur.
+        auto downloadsPage = placeholder("downloadsPage", QApplication::translate("MainWindow", "Telechargements"));
+        if (auto box = qobject_cast<QVBoxLayout*>(downloadsPage->layout()))
+        {
+            auto hint = new QLabel(QApplication::translate("MainWindow", "Operations en cours et recemment terminees."), downloadsPage);
+            hint->setObjectName(QStringLiteral("sectionSubtitle"));
+            box->insertWidget(1, hint);
+
+            downloadList = new QWidget(downloadsPage);
+            downloadListLayout = new QVBoxLayout(downloadList);
+            downloadListLayout->setContentsMargins(0, 0, 0, 0);
+            downloadListLayout->setSpacing(8);
+            auto scroll = new QScrollArea(downloadsPage);
+            scroll->setWidget(downloadList);
+            scroll->setWidgetResizable(true);
+            scroll->setFrameShape(QFrame::NoFrame);
+            box->insertWidget(2, scroll, 1);
+        }
+        sectionStack->addWidget(downloadsPage);
 
         // --- Comptes : la gestion reste dans l ecran existant du launcher
         // (page "accounts" des reglages globaux).
@@ -2762,6 +2782,23 @@ void MainWindow::startTask(Task* task)
     connect(task, &Task::succeeded, this, &MainWindow::taskEnd);
     connect(task, &Task::failed, this, &MainWindow::taskEnd);
     task->start();
+    addDownloadEntry(task);
+}
+
+void MainWindow::addDownloadEntry(Task* task)
+{
+    if (!ui->downloadList || !task)
+    {
+        return;
+    }
+    m_downloadEntries.append(task);
+    auto row = new DownloadRow(task, ui->downloadList);
+    ui->downloadListLayout->addWidget(row);
+    if (task->isFinished())
+    {
+        // Les entrees terminees restent visibles mais discretes.
+        row->setDisabled(true);
+    }
 }
 
 void MainWindow::instanceChanged(const QModelIndex& current,

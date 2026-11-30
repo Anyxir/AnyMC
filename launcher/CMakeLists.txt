@@ -564,6 +564,8 @@ set(ANYMC_PACKS_SOURCES
     ui/pages/global/OptionsSyncPage.cpp
     ui/widgets/PackCard.h
     ui/widgets/PackCard.cpp
+    ui/widgets/DownloadRow.h
+    ui/widgets/DownloadRow.cpp
 )
 
 

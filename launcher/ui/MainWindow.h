@@ -201,6 +201,7 @@ private slots:
     void selectionBad();
 
     void startTask(Task* task);
+    void addDownloadEntry(Task* task);
 
     void updateAvailable(const GoUpdate::Status& status);
 
@@ -276,6 +277,7 @@ private:
 
     // Catalogue AnyMC Packs (page Decouvrir)
     class PackIndex* m_packIndex = nullptr;
+    QList<Task*> m_downloadEntries;
 
     InstancePtr m_selectedInstance;
     QString m_currentInstIcon;
