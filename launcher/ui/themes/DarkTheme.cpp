@@ -60,6 +60,7 @@ QString DarkTheme::appStyleSheet()
     // AnyMC design system — kept in the resource file so it is compiled in,
     // versioned with the source and never written to the user's data folder.
     static QString cached;
+    static bool logged = false;
     if (cached.isNull()) {
         QFile file(":/themes/anymc_theme.qss");
         if (file.open(QFile::ReadOnly | QFile::Text)) {
@@ -68,6 +69,12 @@ QString DarkTheme::appStyleSheet()
             qWarning() << "AnyMC: stylesheet resource not found, falling back to default tooltip style.";
             cached = "QToolTip { color: #ffffff; background-color: #2a82da; border: "
                      "1px solid white; }";
+        }
+    }
+    if (!logged) {
+        logged = true;
+        if (cached.count('{') != cached.count('}')) {
+            qWarning() << "AnyMC: feuille de style desequilibree (accolades).";
         }
     }
     return cached;

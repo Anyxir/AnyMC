@@ -231,6 +231,11 @@ public:
     void ShowGlobalSettings(class QWidget* parent,
                             QString open_page = QString());
 
+    /*! The provider that builds the global settings pages. Exposed so the
+     *  AnyMC shell can embed the very same pages instead of duplicating them.
+     */
+    std::shared_ptr<class GenericPageProvider> globalSettingsProvider() const;
+
 signals:
     void updateAllowedChanged(bool status);
     void globalSettingsAboutToOpen();

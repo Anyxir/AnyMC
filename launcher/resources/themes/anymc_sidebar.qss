@@ -1,0 +1,48 @@
+/* ---------- Sidebar permanente ---------- */
+#anymcSidebar { background-color: #1a1a1a;
+    border-right: 1px solid #2f2f2f;
+}
+
+#anymcSidebarLogo {
+    background: transparent;
+}
+
+#anymcSidebarTitle {
+    color: #ffffff;
+    font-size: 13pt;
+    font-weight: bold;
+    background: transparent;
+}
+
+#anymcSidebarVersion {
+    color: #8a8a8a;
+    font-size: 8pt;
+    background: transparent;
+}
+
+#anymcSidebarList {
+    background: transparent;
+    border: none;
+    color: #c8c8c8;
+    font-size: 11pt;
+    outline: none;
+}
+
+#anymcSidebarList::item {
+    border-radius: 6px;
+    padding: 9px 10px;
+    margin: 2px 0;
+    color: #c8c8c8;
+}
+
+#anymcSidebarList::item:hover {
+    background-color: #262626;
+    color: #ffffff;
+}
+
+#anymcSidebarList::item:selected {
+    background-color: #14432a;
+    color: #ffffff;
+    border-left: 3px solid #1bd96a;
+}
+

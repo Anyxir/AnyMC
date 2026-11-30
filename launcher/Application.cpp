@@ -1557,6 +1557,11 @@ void Application::controllerFailed(const QString& error)
     }
 }
 
+std::shared_ptr<GenericPageProvider> Application::globalSettingsProvider() const
+{
+    return m_globalSettingsProvider;
+}
+
 void Application::ShowGlobalSettings(class QWidget* parent, QString open_page)
 {
     if (!m_globalSettingsProvider)

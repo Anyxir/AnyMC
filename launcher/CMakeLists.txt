@@ -928,6 +928,7 @@ SET(LAUNCHER_SOURCES
     ui/widgets/WideBar.h
     ui/widgets/WideBar.cpp
     ui/widgets/AnyMCSidebar.cpp
+    ui/widgets/PlayCard.cpp
     ui/widgets/RemoteTextBrowser.h
     ui/widgets/RemoteTextBrowser.cpp
 

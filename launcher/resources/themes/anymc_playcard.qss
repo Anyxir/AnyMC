@@ -1,0 +1,47 @@
+/* AnyMC — carte de lancement (page Accueil). */
+#playCard {
+    background-color: #222222;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+}
+
+#playCardTitle {
+    color: #ffffff;
+    font-size: 14pt;
+    font-weight: bold;
+    background: transparent;
+}
+
+#playCardSubtitle {
+    color: #1bd96a;
+    font-size: 10pt;
+    background: transparent;
+}
+
+#playCardDetails {
+    color: #a8a8a8;
+    font-size: 9pt;
+    background: transparent;
+}
+
+#playCardPlay {
+    background-color: #14432a;
+    border: 1px solid #1bd96a;
+    color: #ffffff;
+    font-weight: bold;
+    padding: 8px 22px;
+}
+
+#playCardPlay:hover {
+    background-color: #1a5435;
+}
+
+#playCardPlay:disabled {
+    background-color: #2a2a2a;
+    border-color: #3a3a3a;
+    color: #808080;
+}
+
+#playCardEdit {
+    padding: 8px 16px;
+}

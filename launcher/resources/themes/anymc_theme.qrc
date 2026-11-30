@@ -2,5 +2,8 @@
 <RCC version="1.0">
     <qresource prefix="/themes">
         <file>anymc_theme.qss</file>
+        <file>anymc_sidebar.qss</file>
+        <file>anymc_playcard.qss</file>
+        <file>anymc_pages.qss</file>
     </qresource>
 </RCC>

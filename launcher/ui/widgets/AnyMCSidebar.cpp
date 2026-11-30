@@ -1,6 +1,7 @@
 #include "AnyMCSidebar.h"
 
 #include <QApplication>
+#include <QFile>
 #include <QLabel>
 #include <QVBoxLayout>
 
@@ -11,6 +12,19 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("anymcSidebar"));
     setFixedWidth(236);
+    setAttribute(Qt::WA_StyledBackground, true);
+
+    // The sidebar owns its stylesheet so the rules always reach the widget,
+    // whatever the application-wide sheet does.
+    QFile styleFile(":/themes/anymc_sidebar.qss");
+    if (styleFile.open(QFile::ReadOnly | QFile::Text))
+    {
+        setStyleSheet(QString::fromUtf8(styleFile.readAll()));
+    }
+    else
+    {
+        qWarning() << "AnyMC: feuille de style de la sidebar introuvable.";
+    }
 
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(12, 12, 12, 12);

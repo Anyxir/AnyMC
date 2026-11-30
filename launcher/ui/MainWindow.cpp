@@ -77,6 +77,8 @@
 #include <QVBoxLayout>
 #include <QWidgetAction>
 #include <QShortcut>
+#include <QPushButton>
+#include <QHBoxLayout>
 
 #include <BaseInstance.h>
 #include <InstanceList.h>
@@ -101,6 +103,8 @@
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/widgets/LabeledToolButton.h"
 #include "ui/widgets/AnyMCSidebar.h"
+#include "ui/widgets/PageContainer.h"
+#include "ui/widgets/PlayCard.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -342,6 +346,10 @@ public:
     QMenu* fileMenu;
     QMenu* viewMenu;
     QMenu* profileMenu;
+
+    // AnyMC navigation shell (sidebar + stacked sections)
+    PageContainer* settingsPages = nullptr;
+    class PlayCard* playCard = nullptr;
 
     TranslatedAction actionCloseWindow;
 
@@ -1084,13 +1092,20 @@ public:
 
         sectionStack = new QStackedWidget(sidebarShell);
         sectionStack->setObjectName(QStringLiteral("sectionStack"));
-        sectionStack->addWidget(centralWidget);  // Instances page
 
-        // Placeholders for the sections built in the next tranches. Each one
-        // states its purpose, so no entry in the sidebar leads nowhere.
+        // L'ordre de la pile suit exactement AnyMCSidebar::Section :
+        // Accueil, Instances, Decouvrir, Telechargements, Comptes, Parametres.
+        // Chaque page porte sa propre feuille de style : Qt ne peint les fonds
+        // decrits par la feuille globale que pour les widgets qui la portent.
         auto placeholder = [this](const QString& objectName, const QString& title) {
             auto page = new QWidget(sectionStack);
             page->setObjectName(objectName);
+            page->setAttribute(Qt::WA_StyledBackground, true);
+            QFile pageStyle(":/themes/anymc_pages.qss");
+            if (pageStyle.open(QFile::ReadOnly | QFile::Text))
+            {
+                page->setStyleSheet(QString::fromUtf8(pageStyle.readAll()));
+            }
             auto pageLayout = new QVBoxLayout(page);
             pageLayout->setContentsMargins(24, 24, 24, 24);
             auto label = new QLabel(title, page);
@@ -1099,15 +1114,85 @@ public:
             pageLayout->addStretch(1);
             return page;
         };
-        sectionStack->addWidget(placeholder("homePage", QApplication::translate("MainWindow", "Accueil")));
-        sectionStack->addWidget(placeholder("discoverPage", QApplication::translate("MainWindow", "Decouvrir")));
+
+        // --- Accueil : carte de lancement de l instance selectionnee ---
+        auto homePage = placeholder("homePage", QApplication::translate("MainWindow", "Accueil"));
+        playCard = new PlayCard(homePage);
+        if (auto box = qobject_cast<QVBoxLayout*>(homePage->layout()))
+        {
+            box->insertWidget(1, playCard);
+        }
+        connect(playCard, &PlayCard::playRequested, MainWindow,
+                [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionLaunchInstance_triggered"); });
+        connect(playCard, &PlayCard::editRequested, MainWindow,
+                [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionEditInstance_triggered"); });
+        sectionStack->addWidget(homePage);  // Accueil
+
+        // --- Instances : la vue existante du launcher, inchangee ---
+        sectionStack->addWidget(centralWidget);  // Instances
+
+        // --- Decouvrir : les entrees ouvrent les ecrans existants du launcher
+        // (creation d instance, import), sans mecanisme double.
+        auto discoverPage = placeholder("discoverPage", QApplication::translate("MainWindow", "Decouvrir"));
+        if (auto box = qobject_cast<QVBoxLayout*>(discoverPage->layout()))
+        {
+            auto row = new QHBoxLayout();
+            row->setSpacing(8);
+            auto addInstance = new QPushButton(QApplication::translate("MainWindow", "Ajouter une instance"), discoverPage);
+            connect(addInstance, &QPushButton::clicked, MainWindow,
+                    [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionAddInstance_triggered"); });
+            row->addWidget(addInstance);
+            auto importZip = new QPushButton(QApplication::translate("MainWindow", "Importer un paquet"), discoverPage);
+            connect(importZip, &QPushButton::clicked, MainWindow,
+                    [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "addInstance", QString()); });
+            row->addWidget(importZip);
+            row->addStretch(1);
+            box->insertLayout(1, row);
+        }
+        sectionStack->addWidget(discoverPage);  // Decouvrir
+
+        // --- Telechargements : livre en tranche 2C ---
         sectionStack->addWidget(placeholder("downloadsPage", QApplication::translate("MainWindow", "Telechargements")));
-        sectionStack->addWidget(placeholder("accountsPage", QApplication::translate("MainWindow", "Comptes")));
-        sectionStack->addWidget(placeholder("settingsPage", QApplication::translate("MainWindow", "Parametres")));
+
+        // --- Comptes : la gestion reste dans l ecran existant du launcher
+        // (page "accounts" des reglages globaux).
+        auto accountsPage = placeholder("accountsPage", QApplication::translate("MainWindow", "Comptes"));
+        if (auto box = qobject_cast<QVBoxLayout*>(accountsPage->layout()))
+        {
+            auto manage = new QPushButton(QApplication::translate("MainWindow", "Gerer les comptes"), accountsPage);
+            connect(manage, &QPushButton::clicked, MainWindow,
+                    [MainWindow]() { APPLICATION->ShowGlobalSettings(MainWindow, "accounts"); });
+            box->insertWidget(1, manage);
+            auto add = new QPushButton(QApplication::translate("MainWindow", "Ajouter un compte"), accountsPage);
+            connect(add, &QPushButton::clicked, MainWindow,
+                    [MainWindow]() { APPLICATION->ShowGlobalSettings(MainWindow, "accounts"); });
+            box->insertWidget(2, add);
+        }
+        sectionStack->addWidget(accountsPage);  // Comptes
+
+        // --- Parametres : le conteneur existant des reglages globaux ---
+        if (auto provider = APPLICATION->globalSettingsProvider())
+        {
+            settingsPages = new PageContainer(provider.get(), "launcher", sectionStack);
+            settingsPages->setObjectName(QStringLiteral("settingsPage"));
+            sectionStack->addWidget(settingsPages);  // Parametres
+        }
+        else
+        {
+            sectionStack->addWidget(placeholder("settingsPage", QApplication::translate("MainWindow", "Parametres")));
+        }
 
         shellLayout->addWidget(sectionStack, 1);
 
         connect(sidebarWidget, &AnyMCSidebar::sectionSelected, MainWindow, [this](AnyMCSidebar::Section section) {
+            // Quitter les reglages embarques doit persister leur etat.
+            if (sectionStack->currentIndex() == int(AnyMCSidebar::Settings) && settingsPages)
+            {
+                if (!settingsPages->prepareToClose())
+                {
+                    return;
+                }
+            }
             sectionStack->setCurrentIndex(int(section));
         });
         sidebarWidget->setCurrentSection(AnyMCSidebar::Instances);
@@ -2765,6 +2850,10 @@ void MainWindow::instanceChanged(const QModelIndex& current,
     }
     QString id = current.data(InstanceList::InstanceIDRole).toString();
     m_selectedInstance = APPLICATION->instances()->getInstanceById(id);
+    if (ui->playCard)
+    {
+        ui->playCard->setInstance(m_selectedInstance.get());
+    }
     if (m_selectedInstance)
     {
         ui->instanceToolBar->setEnabled(true);
@@ -2848,6 +2937,10 @@ void MainWindow::selectionBad()
 {
     // start by reseting everything...
     m_selectedInstance = nullptr;
+    if (ui->playCard)
+    {
+        ui->playCard->setInstance(nullptr);
+    }
 
     statusBar()->clearMessage();
     ui->instanceToolBar->setEnabled(false);

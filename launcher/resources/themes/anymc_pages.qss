@@ -1,0 +1,11 @@
+/* AnyMC — pages de la coquille (fond et titres de section). */
+QWidget {
+    background-color: #222222;
+    border: none;
+}
+
+#sectionTitle {
+    color: #ffffff;
+    font-size: 16pt;
+    font-weight: bold;
+}
