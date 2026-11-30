@@ -6,6 +6,7 @@
 #include <QVBoxLayout>
 
 #include "Application.h"
+#include "ui/widgets/AnimatedButton.h"
 
 PackCard::PackCard(const AnyMCPack& pack, QWidget* parent) : QWidget(parent), m_pack(pack)
 {
@@ -52,7 +53,7 @@ PackCard::PackCard(const AnyMCPack& pack, QWidget* parent) : QWidget(parent), m_
 
     root->addLayout(column, 1);
 
-    m_install = new QPushButton(this);
+    m_install = new AnimatedButton(this);
     m_install->setObjectName(QStringLiteral("packCardInstall"));
     m_install->setText(tr("Ajouter l'instance"));
     connect(m_install, &QPushButton::clicked, this, [this]() { emit installRequested(m_pack); });

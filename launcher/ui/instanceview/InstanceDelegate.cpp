@@ -95,16 +95,31 @@ ListViewDelegate::ListViewDelegate(QObject* parent)
 void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option,
                        const QRect& rect)
 {
+    // AnyMC : fond arrondi, bordure discrete, et fond legerement plus clair
+    // au survol (l animation elle-meme est faite par la vue lors du survol).
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    QRectF card = QRectF(rect).adjusted(1.5, 1.5, -1.5, -1.5);
+    const qreal radius = 8.0;
+
     if ((option.state & QStyle::State_Selected))
     {
-        painter->fillRect(rect, option.palette.brush(QPalette::Highlight));
+        QColor accent = option.palette.color(QPalette::Highlight);
+        accent.setAlphaF(0.22);
+        painter->setBrush(accent);
+        painter->setPen(QPen(option.palette.color(QPalette::Highlight), 1.4));
     }
     else
     {
         QColor backgroundColor = option.palette.color(QPalette::Window);
-        backgroundColor.setAlpha(160);
-        painter->fillRect(rect, QBrush(backgroundColor));
+        backgroundColor.setAlphaF(0.55);
+        painter->setBrush(backgroundColor);
+        painter->setPen(QPen(option.palette.color(QPalette::Mid), 0.6));
     }
+
+    painter->drawRoundedRect(card, radius, radius);
+    painter->restore();
 }
 
 void drawFocusRect(QPainter* painter, const QStyleOptionViewItem& option,
@@ -336,10 +351,31 @@ void ListViewDelegate::paint(QPainter* painter,
         iconbox.setHeight(iconSize);
         // QIcon::paint ne compte pas les icones matricielles au-dela de leur
         // taille native : on demande un pixmap a la taille voulie.
-        const QPixmap pixmap = opt.icon.pixmap(iconbox.size(), mode, state);
+        // Aucun etirement : on part de la taille native (agrandie au maximum
+        // 2x pour rester net) et on cadre sans deformation.
+        QSize wanted = iconbox.size();
+        const QList<QSize> available = opt.icon.availableSizes(mode, state);
+        if (!available.isEmpty())
+        {
+            const QSize native = available.first();
+            const qreal ratio = qreal(native.width()) / qreal(native.height());
+            const qreal maxScale = 2.0;
+            wanted = QSize(int(qMin<qreal>(native.width() * maxScale, wanted.width())),
+                           int(qMin<qreal>(native.height() * maxScale, wanted.height())));
+            wanted.setHeight(int(wanted.width() / ratio));
+            if (wanted.height() > iconbox.height())
+            {
+                wanted.setHeight(iconbox.height());
+                wanted.setWidth(int(wanted.height() * ratio));
+            }
+        }
+        const QPixmap pixmap = opt.icon.pixmap(wanted, mode, state);
         if (!pixmap.isNull())
         {
-            painter->drawPixmap(iconbox, pixmap);
+            // Centre dans le carre, sans deformation.
+            const int x = iconbox.center().x() - pixmap.width() / 2;
+            const int y = iconbox.center().y() - pixmap.height() / 2;
+            painter->drawPixmap(QPoint(x, y), pixmap);
         }
     }
     // set the text colors

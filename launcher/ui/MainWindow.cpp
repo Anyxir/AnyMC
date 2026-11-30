@@ -113,6 +113,7 @@ using ShellWindow = MainWindow;
 #include "ui/widgets/PackCard.h"
 #include "ui/widgets/DownloadRow.h"
 #include "ui/widgets/SectionTransition.h"
+#include "ui/widgets/AnimatedButton.h"
 #include "anypacks/PackIndex.h"
 #include "anypacks/AnyMCPackInstallTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -1117,7 +1118,7 @@ public:
         {
             auto row = new QHBoxLayout();
             row->setSpacing(8);
-            auto addInstance = new QPushButton(QApplication::translate("MainWindow", "Ajouter une instance"), discoverPage);
+            auto addInstance = new AnimatedButton(QApplication::translate("MainWindow", "Ajouter une instance"), discoverPage);
             connect(addInstance, &QPushButton::clicked, MainWindow,
                     [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionAddInstance_triggered"); });
             row->addWidget(addInstance);
@@ -2935,7 +2936,7 @@ void MainWindow::createShellFooter()
         return;
     }
 
-    auto addInstance = new QPushButton(tr("Ajouter une instance"), this);
+    auto addInstance = new AnimatedButton(tr("Ajouter une instance"), this);
     addInstance->setObjectName(QStringLiteral("anymcStatusPrimary"));
     addInstance->setIcon(APPLICATION->getThemedIcon("nouveau"));
     connect(addInstance, &QPushButton::clicked, this, &MainWindow::on_actionAddInstance_triggered);

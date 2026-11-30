@@ -568,6 +568,12 @@ set(ANYMC_PACKS_SOURCES
     ui/widgets/DownloadRow.cpp
     ui/widgets/SectionTransition.h
     ui/widgets/SectionTransition.cpp
+    ui/widgets/AnimatedButton.h
+    ui/widgets/AnimatedButton.cpp
+    ui/widgets/AnimatedPage.h
+    ui/widgets/AnimatedPage.cpp
+    ui/widgets/AnimatedButton.cpp
+    ui/widgets/AnimatedPage.cpp
 )
 
 
