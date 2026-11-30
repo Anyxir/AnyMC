@@ -566,6 +566,8 @@ set(ANYMC_PACKS_SOURCES
     ui/widgets/PackCard.cpp
     ui/widgets/DownloadRow.h
     ui/widgets/DownloadRow.cpp
+    ui/widgets/SectionTransition.h
+    ui/widgets/SectionTransition.cpp
 )
 
 

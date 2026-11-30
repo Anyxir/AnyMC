@@ -233,6 +233,8 @@ private slots:
 
     /* AnyMC Packs : catalogue, installation des paquets publies. */
     void reloadAnyMCPacks();
+    void createShellFooter();
+    void animateSectionChange(int index);
 public slots:
     void anyMCPacksReady(const QVector<class AnyMCPack>& packs);
     void anyMCPacksFailed(const QString& reason);

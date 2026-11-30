@@ -1,6 +1,43 @@
 /* ---------- Sidebar permanente ---------- */
-#anymcSidebar { background-color: #1a1a1a;
+#anymcSidebar {
+    background-color: #1a1a1a;
     border-right: 1px solid #2f2f2f;
+}
+
+#anymcSidebarFooter {
+    background: transparent;
+}
+
+#anymcSidebarFooter QToolButton {
+    background-color: #232323;
+    border: 1px solid #333333;
+    border-radius: 6px;
+    color: #c8c8c8;
+}
+
+#anymcSidebarFooter QToolButton:hover {
+    background-color: #2e2e2e;
+    color: #ffffff;
+}
+
+#anymcSidebarPrimary {
+    background-color: #14432a;
+    border: 1px solid #1bd96a;
+    color: #ffffff;
+    font-weight: bold;
+    padding: 9px 14px;
+    border-radius: 6px;
+}
+
+#anymcSidebarPrimary:hover {
+    background-color: #1a5435;
+}
+
+/* Indicateur de selection anime (glissement) */
+#anymcSidebarIndicator {
+    background-color: #14432a;
+    border-left: 3px solid #1bd96a;
+    border-radius: 6px;
 }
 
 #anymcSidebarLogo {
@@ -20,29 +57,25 @@
     background: transparent;
 }
 
-#anymcSidebarList {
-    background: transparent;
-    border: none;
-    color: #c8c8c8;
-    font-size: 11pt;
-    outline: none;
-}
-
-#anymcSidebarList::item {
+#anymcSidebarEntry {
+    background-color: transparent;
+    border: 1px solid transparent;
     border-radius: 6px;
-    padding: 9px 10px;
-    margin: 2px 0;
-    color: #c8c8c8;
+    color: #b4b4b4;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 11pt;
 }
 
-#anymcSidebarList::item:hover {
-    background-color: #262626;
+#anymcSidebarEntry:hover {
+    background-color: #242424;
     color: #ffffff;
 }
 
-#anymcSidebarList::item:selected {
+#anymcSidebarEntry:checked {
     background-color: #14432a;
+    border: 1px solid #1bd96a;
     color: #ffffff;
-    border-left: 3px solid #1bd96a;
+    font-weight: bold;
 }
 

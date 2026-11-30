@@ -1,8 +1,9 @@
 #include "AnyMCSidebar.h"
 
-#include <QApplication>
+#include <QAbstractButton>
 #include <QFile>
 #include <QLabel>
+#include <QPushButton>
 #include <QVBoxLayout>
 
 #include "Application.h"
@@ -12,6 +13,7 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("anymcSidebar"));
     setFixedWidth(236);
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     setAttribute(Qt::WA_StyledBackground, true);
 
     // The sidebar owns its stylesheet so the rules always reach the widget,
@@ -43,14 +45,11 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
 
-    m_list = new QListWidget(this);
-    m_list->setObjectName(QStringLiteral("anymcSidebarList"));
-    m_list->setFrameShape(QFrame::NoFrame);
-    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_list->setIconSize(QSize(20, 20));
-    m_list->setUniformItemSizes(true);
-    m_list->setSpacing(2);
+    // Les entrees sont de vrais boutons empiles : aucune ne peut etre masquee.
+    m_entries = new QVBoxLayout();
+    m_entries->setContentsMargins(0, 0, 0, 0);
+    m_entries->setSpacing(4);
+    layout->addLayout(m_entries, 1);
 
     addEntry(Home, "Accueil", "launcher");
     addEntry(Instances, "Instances", "viewfolder");
@@ -59,38 +58,38 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
     addEntry(Accounts, "Comptes", "accounts");
     addEntry(Settings, "Parametres", "settings");
 
-    layout->addWidget(m_list, 1);
-
     m_version = new QLabel(BuildConfig.printableVersionString(), this);
     m_version->setObjectName(QStringLiteral("anymcSidebarVersion"));
     m_version->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_version);
-
-    connect(m_list, &QListWidget::currentRowChanged, this, [this](int row) {
-        if (row < 0)
-            return;
-        auto item = m_list->item(row);
-        emit sectionSelected(Section(item->data(Qt::UserRole).toInt()));
-    });
 }
 
 void AnyMCSidebar::addEntry(Section section, const char* text, const QString& iconName)
 {
-    auto item = new QListWidgetItem(tr(text));
-    item->setData(Qt::UserRole, int(section));
-    item->setIcon(APPLICATION->getThemedIcon(iconName));
-    item->setTextAlignment(Qt::AlignVCenter | Qt::AlignLeft);
-    m_list->addItem(item);
+    auto button = new QPushButton(tr(text), this);
+    button->setObjectName(QStringLiteral("anymcSidebarEntry"));
+    button->setCheckable(true);
+    button->setAutoExclusive(false);
+    button->setIcon(APPLICATION->getThemedIcon(iconName));
+    button->setCursor(Qt::PointingHandCursor);
+    button->setProperty("section", int(section));
+    connect(button, &QPushButton::clicked, this, [this, section]() {
+        setCurrentSection(section);
+        emit sectionSelected(section);
+    });
+    m_entries->addWidget(button);
+    m_buttons.append(button);
+    if (section == Instances)
+    {
+        button->setChecked(true);
+    }
 }
 
 void AnyMCSidebar::setCurrentSection(Section section)
 {
-    for (int i = 0; i < m_list->count(); ++i)
+    m_current = section;
+    for (auto* button : m_buttons)
     {
-        if (m_list->item(i)->data(Qt::UserRole).toInt() == int(section))
-        {
-            m_list->setCurrentRow(i);
-            return;
-        }
+        button->setChecked(button->property("section").toInt() == int(section));
     }
 }

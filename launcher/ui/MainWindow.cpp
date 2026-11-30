@@ -91,6 +91,10 @@
 #include <minecraft/auth/AccountList.h>
 #include <minecraft/auth/MinecraftAccount.h>
 #include <net/Mode.h>
+// Alias pour pouvoir designer la classe malgre le parametre "MainWindow"
+// qui la masque dans setupUi().
+using ShellWindow = MainWindow;
+
 // AnyMC n'embarque pas de fil d'actualites.
 #include <settings/SettingsObject.h>
 #include <tools/BaseProfiler.h>
@@ -108,6 +112,7 @@
 #include "ui/widgets/PlayCard.h"
 #include "ui/widgets/PackCard.h"
 #include "ui/widgets/DownloadRow.h"
+#include "ui/widgets/SectionTransition.h"
 #include "anypacks/PackIndex.h"
 #include "anypacks/AnyMCPackInstallTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -345,6 +350,7 @@ public:
     QWidget* sidebarShell = nullptr;
     class AnyMCSidebar* sidebarWidget = nullptr;
     QStackedWidget* sectionStack = nullptr;
+    class SectionTransition* m_transition = nullptr;
 
     QMenuBar* menuBar = nullptr;
     QMenu* fileMenu;
@@ -599,8 +605,10 @@ public:
 
         mainToolBar->addAction(actionCAT);
 
-        all_toolbars.append(&mainToolBar);
-        MainWindow->addToolBar(Qt::TopToolBarArea, mainToolBar);
+        // AnyMC : la barre du haut est supprimee. Ses boutons (dossiers, aide,
+        // comptes) sont deplaces dans le pied de la sidebar par
+        // MainWindow::createShellFooter(). La barre est creee mais jamais
+        // ajoutee a la fenetre, afin de ne perdre aucun widget.
     }
 
     void createMenuBar(QMainWindow* MainWindow)
@@ -1062,7 +1070,7 @@ public:
         sidebarWidget = new AnyMCSidebar(sidebarShell);
         shellLayout->addWidget(sidebarWidget);
 
-        sectionStack = new QStackedWidget(sidebarShell);
+        sectionStack = m_transition = new SectionTransition(sidebarShell);
         sectionStack->setObjectName(QStringLiteral("sectionStack"));
 
         // L'ordre de la pile suit exactement AnyMCSidebar::Section :
@@ -1191,7 +1199,7 @@ public:
 
         shellLayout->addWidget(sectionStack, 1);
 
-        connect(sidebarWidget, &AnyMCSidebar::sectionSelected, MainWindow, [this](AnyMCSidebar::Section section) {
+        connect(sidebarWidget, &AnyMCSidebar::sectionSelected, MainWindow, [this, MainWindow](AnyMCSidebar::Section section) {
             // Quitter les reglages embarques doit persister leur etat.
             if (sectionStack->currentIndex() == int(AnyMCSidebar::Settings) && settingsPages)
             {
@@ -1200,7 +1208,11 @@ public:
                     return;
                 }
             }
-            sectionStack->setCurrentIndex(int(section));
+            auto window = qobject_cast<ShellWindow*>(MainWindow);
+            if (window)
+            {
+                window->animateSectionChange(int(section));
+            }
         });
         sidebarWidget->setCurrentSection(AnyMCSidebar::Instances);
 
@@ -1255,6 +1267,10 @@ MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), ui(new MainWindow::Ui)
 {
     ui->setupUi(this);
+
+    // AnyMC : la barre du haut est supprimee. Ses actions vivent desormais dans
+    // le pied de la sidebar.
+    createShellFooter();
 
     // Catalogue AnyMC Packs : recupere au demarrage, rafraichissable a la demande.
     m_packIndex = new PackIndex(this);
@@ -2903,6 +2919,58 @@ void MainWindow::instanceDataChanged(const QModelIndex& topLeft,
     if (test.contains(current))
     {
         instanceChanged(current, current);
+    }
+}
+
+void MainWindow::createShellFooter()
+{
+    // Les actions de l'ancienne barre du haut vivent dans la barre d'etat :
+    // la barre du haut est supprimee et rien n'est perdu.
+    auto* bar = statusBar();
+    if (!bar)
+    {
+        return;
+    }
+
+    auto addInstance = new QPushButton(tr("Ajouter une instance"), this);
+    addInstance->setObjectName(QStringLiteral("anymcStatusPrimary"));
+    addInstance->setIcon(APPLICATION->getThemedIcon("nouveau"));
+    connect(addInstance, &QPushButton::clicked, this, &MainWindow::on_actionAddInstance_triggered);
+    bar->addWidget(addInstance);
+
+    if (ui->foldersMenuButton)
+    {
+        ui->foldersMenuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        ui->foldersMenuButton->setFixedSize(34, 28);
+        bar->addWidget(ui->foldersMenuButton);
+    }
+    if (ui->helpMenuButton)
+    {
+        ui->helpMenuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        ui->helpMenuButton->setFixedSize(34, 28);
+        bar->addWidget(ui->helpMenuButton);
+    }
+    if (accountMenuButton)
+    {
+        accountMenuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        accountMenuButton->setFixedSize(34, 28);
+        bar->addPermanentWidget(accountMenuButton);
+    }
+}
+
+void MainWindow::animateSectionChange(int index)
+{
+    if (!ui->sectionStack)
+    {
+        return;
+    }
+    if (ui->m_transition)
+    {
+        ui->m_transition->switchTo(index);
+    }
+    else
+    {
+        ui->sectionStack->setCurrentIndex(index);
     }
 }
 

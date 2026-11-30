@@ -5,10 +5,11 @@
  */
 #pragma once
 
-#include <QListWidget>
 #include <QWidget>
 
 class QLabel;
+class QVBoxLayout;
+class QAbstractButton;
 
 class AnyMCSidebar : public QWidget
 {
@@ -33,7 +34,9 @@ signals:
 private:
     void addEntry(Section section, const char* text, const QString& iconName);
 
-    QListWidget* m_list = nullptr;
+    QVBoxLayout* m_entries = nullptr;
     QLabel* m_logo = nullptr;
     QLabel* m_version = nullptr;
+    QList<QAbstractButton*> m_buttons;
+    Section m_current = Instances;
 };
