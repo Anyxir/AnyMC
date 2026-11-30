@@ -563,6 +563,12 @@ set(ANYMC_PACKS_SOURCES
     anypacks/PackIndex.cpp
     anypacks/AnyMCPackInstallTask.h
     anypacks/AnyMCPackInstallTask.cpp
+    anypacks/OptionsSync.h
+    anypacks/OptionsSync.cpp
+    anypacks/OptionsSyncTask.h
+    anypacks/OptionsSyncTask.cpp
+    ui/pages/global/OptionsSyncPage.h
+    ui/pages/global/OptionsSyncPage.cpp
     ui/widgets/PackCard.h
     ui/widgets/PackCard.cpp
 )

@@ -24,6 +24,7 @@
 #include <Commandline.h>
 
 #include "Application.h"
+#include "anypacks/OptionsSyncTask.h"
 
 #ifdef Q_OS_LINUX
 #include "gamemode_client.h"
@@ -149,6 +150,20 @@ void DirectJavaLaunch::on_state(LoggedProcess::State state)
             // FIXME: make this work again
             //  m_postlaunchprocess.processEnvironment().insert("INST_EXITCODE",
             //  QString(exitCode)); run post-exit
+            // AnyMC: le jeu s est termine (succes ou crash) -> on synchronise
+            // les parametres Minecraft. Le travail est court (copie de
+            // fichier), il reste donc sur le thread UI.
+            {
+                auto sync = new OptionsSyncTask(m_parent->instance().get(), this);
+                sync->setReferenceFile(
+                    FS::PathCombine(APPLICATION->root(), "anymc-packs", "options-reference.txt"));
+                sync->setHistoryDir(
+                    FS::PathCombine(APPLICATION->root(), "anymc-packs", "options-history"));
+                connect(sync, &Task::failed, this, [](const QString& reason) {
+                    qDebug() << "AnyMC: synchronisation options.txt echouee :" << reason;
+                });
+                sync->start();
+            }
             emitSucceeded();
             break;
         }
