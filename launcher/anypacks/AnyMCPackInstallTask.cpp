@@ -139,7 +139,8 @@ bool AnyMCPackInstallTask::prepareInstance()
     // Sinon on cree l'instance, comme le fait la creation vanilla.
     const QString instancesDir = APPLICATION->settings()->get("InstanceDir").toString();
     const QString folderName = FS::RemoveInvalidFilenameChars(m_pack.name + "-" + m_pack.minecraftVersion, '-');
-    const QString stagingPath = FS::PathCombine(instancesDir, folderName);
+    // InstanceList stocke des chemins absolus : on doit comparer la meme chose.
+    const QString stagingPath = QFileInfo(FS::PathCombine(instancesDir, folderName)).absoluteFilePath();
     if (QFileInfo::exists(stagingPath))
     {
         setStatus(tr("Le dossier %1 existe deja.").arg(folderName));
