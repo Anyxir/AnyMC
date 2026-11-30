@@ -242,7 +242,7 @@ void ListViewDelegate::paint(QPainter* painter,
     QStyle* style = opt.widget ? opt.widget->style() : QApplication::style();
 
     // const int iconSize =  style->pixelMetric(QStyle::PM_IconViewIconSize);
-    const int iconSize = 48;
+    const int iconSize = 72;
     QRect iconbox = opt.rect;
     const int textMargin =
         style->pixelMetric(QStyle::PM_FocusFrameHMargin, 0, opt.widget) + 1;
@@ -334,7 +334,13 @@ void ListViewDelegate::paint(QPainter* painter,
     // draw the icon
     {
         iconbox.setHeight(iconSize);
-        opt.icon.paint(painter, iconbox, Qt::AlignCenter, mode, state);
+        // QIcon::paint ne compte pas les icones matricielles au-dela de leur
+        // taille native : on demande un pixmap a la taille voulie.
+        const QPixmap pixmap = opt.icon.pixmap(iconbox.size(), mode, state);
+        if (!pixmap.isNull())
+        {
+            painter->drawPixmap(iconbox, pixmap);
+        }
     }
     // set the text colors
     QPalette::ColorGroup cg = opt.state & QStyle::State_Enabled
@@ -408,12 +414,13 @@ QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem& option,
     const int textMargin =
         style->pixelMetric(QStyle::PM_FocusFrameHMargin, &option, opt.widget) +
         1;
-    int height =
-        48 + textMargin * 2 + 5;  // TODO: turn constants into variables
+    // Les constantes doivent rester coherentes avec paint() (iconSize) et avec
+    // InstanceView (itemWidth/spacing).
+    const int iconSize = 72;
+    int height = iconSize + textMargin * 2 + 5;
     QSize szz = viewItemTextSize(&opt);
     height += szz.height();
-    // FIXME: maybe the icon items could scale and keep proportions?
-    QSize sz(100, height);
+    QSize sz(148, height);
     return sz;
 }
 

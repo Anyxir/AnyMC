@@ -35,7 +35,7 @@ QPalette DarkTheme::colorScheme()
     darkPalette.setColor(QPalette::Link, QColor(47, 163, 198));
     // AnyMC accent — emerald green, single accent used for selection, focus and progress.
     darkPalette.setColor(QPalette::Highlight, QColor(0x1b, 0xd9, 0x6a));
-    darkPalette.setColor(QPalette::HighlightedText, QColor(0x0d, 0x0d, 0x0d));
+    darkPalette.setColor(QPalette::HighlightedText, Qt::white);
     darkPalette.setColor(QPalette::PlaceholderText, Qt::darkGray);
     return fadeInactive(darkPalette, fadeAmount(), fadeColor());
 }
