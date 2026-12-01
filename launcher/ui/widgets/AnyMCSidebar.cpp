@@ -53,10 +53,10 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
 
     addEntry(Home, "Accueil", "launcher");
     addEntry(Instances, "Instances", "viewfolder");
-    addEntry(Discover, "Decouvrir", "news");
-    addEntry(Downloads, "Telechargements", "storage");
+    addEntry(Discover, "Découvrir", "news");
+    addEntry(Downloads, "Téléchargements", "storage");
     addEntry(Accounts, "Comptes", "accounts");
-    addEntry(Settings, "Parametres", "settings");
+    addEntry(Settings, "Paramètres", "settings");
 
     m_version = new QLabel(BuildConfig.printableVersionString(), this);
     m_version->setObjectName(QStringLiteral("anymcSidebarVersion"));

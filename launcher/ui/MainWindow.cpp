@@ -1136,7 +1136,7 @@ public:
             box->setContentsMargins(24, 24, 24, 24);
             box->setSpacing(12);
 
-            auto label = new QLabel(QApplication::translate("MainWindow", "Decouvrir"), discoverPage);
+            auto label = new QLabel(QApplication::translate("MainWindow", "Découvrir"), discoverPage);
             label->setObjectName(QStringLiteral("sectionTitle"));
             box->addWidget(label);
 
@@ -1183,7 +1183,7 @@ public:
         sectionStack->addWidget(discoverPage);  // Decouvrir
 
         // --- Telechargements : le moteur de taches existant, jamais un second moteur.
-        auto downloadsPage = placeholder("downloadsPage", QApplication::translate("MainWindow", "Telechargements"));
+        auto downloadsPage = placeholder("downloadsPage", QApplication::translate("MainWindow", "Téléchargements"));
         if (auto box = qobject_cast<QVBoxLayout*>(downloadsPage->layout()))
         {
             auto hint = new QLabel(QApplication::translate("MainWindow", "Operations en cours et recemment terminees."), downloadsPage);
@@ -1236,7 +1236,7 @@ public:
         }
         else
         {
-            sectionStack->addWidget(placeholder("settingsPage", QApplication::translate("MainWindow", "Parametres")));
+            sectionStack->addWidget(placeholder("settingsPage", QApplication::translate("MainWindow", "Paramètres")));
         }
 
         shellLayout->addWidget(sectionStack, 1);

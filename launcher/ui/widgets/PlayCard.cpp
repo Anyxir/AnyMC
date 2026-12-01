@@ -99,7 +99,16 @@ void PlayCard::setInstance(BaseInstance* instance)
         auto mc = profile->getComponent("net.minecraft");
         if (mc)
         {
-            details << mc->getName();
+            // La version exacte est plus utile que le seul nom du composant.
+            QString mcVersion = mc->getVersion();
+            if (mcVersion.isEmpty())
+            {
+                details << mc->getName();
+            }
+            else
+            {
+                details << QStringLiteral("%1 %2").arg(mc->getName(), mcVersion);
+            }
         }
         auto loaders = profile->getModLoaders();
         if (loaders != ModAPI::Unspecified)
