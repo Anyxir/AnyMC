@@ -108,6 +108,8 @@ using ShellWindow = MainWindow;
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/widgets/LabeledToolButton.h"
 #include "ui/widgets/AnyMCSidebar.h"
+#include "ui/themes/AnyMCStyle.h"
+
 #include "ui/widgets/PageContainer.h"
 #include "ui/widgets/PlayCard.h"
 #include "ui/widgets/PackCard.h"
@@ -1115,41 +1117,68 @@ public:
         // --- Instances : la vue existante du launcher, inchangee ---
         sectionStack->addWidget(centralWidget);  // Instances
 
-        // --- Decouvrir : les entrees ouvrent les ecrans existants du launcher
-        // (creation d instance, import), sans mecanisme double.
-        auto discoverPage = placeholder("discoverPage", QApplication::translate("MainWindow", "Decouvrir"));
-        if (auto box = qobject_cast<QVBoxLayout*>(discoverPage->layout()))
+        // --- Decouvrir : catalogue AnyMC Packs (fonctionnalite exclusive) ---
+        // Page construite avec un layout explicite : l insertion dans le
+        // placeholder laissait la rangee de boutons sans taille (layout ecroule),
+        // les boutons etaient donc inaccessibles.
+        auto discoverPage = new QWidget(sectionStack);
+        discoverPage->setObjectName(QStringLiteral("discoverPage"));
+        discoverPage->setAttribute(Qt::WA_StyledBackground, true);
         {
+            QFile pageStyle(":/themes/anymc_pages.qss");
+            if (pageStyle.open(QFile::ReadOnly | QFile::Text))
+            {
+                discoverPage->setStyleSheet(QString::fromUtf8(pageStyle.readAll()));
+            }
+        }
+        {
+            auto box = new QVBoxLayout(discoverPage);
+            box->setContentsMargins(24, 24, 24, 24);
+            box->setSpacing(12);
+
+            auto label = new QLabel(QApplication::translate("MainWindow", "Decouvrir"), discoverPage);
+            label->setObjectName(QStringLiteral("sectionTitle"));
+            box->addWidget(label);
+
+            auto subtitle = new QLabel(QApplication::translate("MainWindow", "Packs officiels AnyMC et outils d installation."), discoverPage);
+            subtitle->setObjectName(QStringLiteral("sectionSubtitle"));
+            box->addWidget(subtitle);
+
             auto row = new QHBoxLayout();
             row->setSpacing(8);
             auto addInstance = new AnimatedButton(QApplication::translate("MainWindow", "Ajouter une instance"), discoverPage);
+            AnyMCStyle::setButtonVariant(addInstance, AnyMCStyle::ButtonVariant::Primary);
             connect(addInstance, &QPushButton::clicked, MainWindow,
                     [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionAddInstance_triggered"); });
             row->addWidget(addInstance);
+
             auto importZip = new QPushButton(QApplication::translate("MainWindow", "Importer un paquet"), discoverPage);
+            AnyMCStyle::setButtonVariant(importZip, AnyMCStyle::ButtonVariant::Ghost);
             connect(importZip, &QPushButton::clicked, MainWindow,
                     [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "addInstance", QString()); });
             row->addWidget(importZip);
+
             reloadPacksButton = new QPushButton(QApplication::translate("MainWindow", "Actualiser les paquets"), discoverPage);
             reloadPacksButton->setObjectName(QStringLiteral("reloadPacksButton"));
+            AnyMCStyle::setButtonVariant(reloadPacksButton, AnyMCStyle::ButtonVariant::Ghost);
             row->addWidget(reloadPacksButton);
             row->addStretch(1);
-            box->insertLayout(1, row);
+            box->addLayout(row);
 
-            // Paquets publies par AnyMC Packs.
+            m_packStatus = new QLabel(QApplication::translate("MainWindow", "Chargement du catalogue AnyMC Packs..."), discoverPage);
+            m_packStatus->setObjectName(QStringLiteral("sectionSubtitle"));
+            m_packStatus->setWordWrap(true);
+            box->addWidget(m_packStatus);
+
             packContainer = new QWidget(discoverPage);
             auto packLayout = new QVBoxLayout(packContainer);
             packLayout->setContentsMargins(0, 0, 0, 0);
-            packLayout->setSpacing(10);
+            packLayout->setSpacing(12);
             packScroll = new QScrollArea(discoverPage);
             packScroll->setWidget(packContainer);
             packScroll->setWidgetResizable(true);
             packScroll->setFrameShape(QFrame::NoFrame);
-            box->insertWidget(2, packScroll, 1);
-
-            m_packStatus = new QLabel(QApplication::translate("MainWindow", "Chargement du catalogue AnyMC Packs..."), discoverPage);
-            m_packStatus->setObjectName(QStringLiteral("sectionSubtitle"));
-            box->insertWidget(3, m_packStatus);
+            box->addWidget(packScroll, 1);
         }
         sectionStack->addWidget(discoverPage);  // Decouvrir
 
