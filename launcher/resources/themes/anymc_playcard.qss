@@ -1,8 +1,15 @@
-/* AnyMC — carte de lancement (page Accueil). */
+/* AnyMC — carte de lancement (page Accueil).
+ * Fond surface-1 (#1f1f1f) pour se detacher du fond de page (#222222) :
+ * le fonde et le fond de page etaient identiques, la carte etait invisible.
+ */
 #playCard {
-    background-color: #222222;
+    background-color: #1f1f1f;
     border: 1px solid #3a3a3a;
-    border-radius: 8px;
+    border-radius: 12px;
+}
+
+#playCardIcon {
+    background: transparent;
 }
 
 #playCardTitle {
@@ -25,23 +32,30 @@
 }
 
 #playCardPlay {
-    background-color: #14432a;
+    background-color: #1bd96a;
     border: 1px solid #1bd96a;
-    color: #ffffff;
+    color: #0d0d0d;
     font-weight: bold;
     padding: 8px 22px;
+    border-radius: 6px;
 }
 
 #playCardPlay:hover {
-    background-color: #1a5435;
+    background-color: #24e87b;
+    border-color: #24e87b;
+}
+
+#playCardPlay:pressed {
+    background-color: #17b85b;
 }
 
 #playCardPlay:disabled {
     background-color: #2a2a2a;
     border-color: #3a3a3a;
-    color: #808080;
+    color: #6e6e6e;
 }
 
 #playCardEdit {
     padding: 8px 16px;
+    border-radius: 6px;
 }

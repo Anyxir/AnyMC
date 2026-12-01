@@ -1017,7 +1017,11 @@ public:
         instanceToolBar->addAction(actionCopyInstance);
 
         all_toolbars.append(&instanceToolBar);
-        MainWindow->addToolBar(Qt::RightToolBarArea, instanceToolBar);
+        // AnyMC : l ancienne barre d outils verticale est demontee (elle
+        // imposait 200 px de large et coupait la vue d instances). Ses
+        // actions restent dans le menu contextuel des cartes
+        // (showInstanceContextMenu) et dans les menus : rien n est perdu.
+        instanceToolBar->setParent(nullptr);
     }
 
     void setupUi(MainWindow* MainWindow)
@@ -1190,7 +1194,16 @@ public:
         {
             settingsPages = new PageContainer(provider.get(), "launcher", sectionStack);
             settingsPages->setObjectName(QStringLiteral("settingsPage"));
-            sectionStack->addWidget(settingsPages);  // Parametres
+            // Les pages de reglages ont un sizeHint large (995x947) qui
+            // imposait sa taille a toute la fenetre. La zone defilante rend
+            // la main : la fenetre retrouve une taille normale et le contenu
+            // defile au lieu de deborder.
+            auto settingsScroll = new QScrollArea(sectionStack);
+            settingsScroll->setObjectName(QStringLiteral("settingsScroll"));
+            settingsScroll->setWidget(settingsPages);
+            settingsScroll->setWidgetResizable(true);
+            settingsScroll->setFrameShape(QFrame::NoFrame);
+            sectionStack->addWidget(settingsScroll);  // Parametres
         }
         else
         {

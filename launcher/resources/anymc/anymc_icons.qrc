@@ -118,5 +118,8 @@
         <file>scalable/voir.svg</file>
         <file>scalable/wifi.svg</file>
         <file>scalable/xmark.svg</file>
+        <file>scalable/ui-check-on-accent.svg</file>
+        <file>scalable/ui-chevron-up.svg</file>
+        <file>scalable/ui-chevron-down.svg</file>
     </qresource>
 </RCC>

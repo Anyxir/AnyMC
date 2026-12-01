@@ -35,6 +35,8 @@
 
 #include "InstanceView.h"
 
+#include "InstanceList.h"
+
 #include <QPainter>
 #include <QApplication>
 #include <QtMath>

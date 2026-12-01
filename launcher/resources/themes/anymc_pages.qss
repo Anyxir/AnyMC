@@ -1,11 +1,26 @@
-/* AnyMC — pages de la coquille (fond et titres de section). */
-QWidget {
+/* AnyMC — pages de la coquille (fond et titres de section).
+ *
+ * Le fond est pose sur les pages elles-memes, jamais sur QWidget : une regle
+ * QWidget globale ecrasait les feuilles des cartes embarquees (PlayCard,
+ * PackCard, DownloadRow) qui ciblent leur propre identifiant.
+ */
+#homePage,
+#discoverPage,
+#downloadsPage,
+#accountsPage,
+#settingsPage,
+#centralWidget {
     background-color: #222222;
     border: none;
 }
 
 #sectionTitle {
     color: #ffffff;
-    font-size: 16pt;
+    font-size: 15pt;
     font-weight: bold;
+}
+
+#sectionSubtitle {
+    color: #c8c8c8;
+    font-size: 10pt;
 }

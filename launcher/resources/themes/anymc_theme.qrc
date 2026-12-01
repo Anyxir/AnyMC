@@ -7,5 +7,6 @@
         <file>anymc_pages.qss</file>
         <file>anymc_packcard.qss</file>
         <file>anymc_downloads.qss</file>
+        <file>anymc_optionspage.qss</file>
     </qresource>
 </RCC>
