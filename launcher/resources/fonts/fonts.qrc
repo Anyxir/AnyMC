@@ -1,4 +1,4 @@
-<!DOCTYPE RCC>
+﻿<!DOCTYPE RCC>
 <RCC version="1.0">
     <qresource prefix="/fonts">
         <file>Inter-Regular.ttf</file>

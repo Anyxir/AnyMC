@@ -2,8 +2,6 @@
 <RCC version="1.0">
     <qresource prefix="/icons/anymc">
         <file>index.theme</file>
-        <file>scalable/about.svg</file>
-        <file>scalable/accounts.svg</file>
         <file>scalable/accueil.svg</file>
         <file>scalable/actualiser.svg</file>
         <file>scalable/aide.svg</file>
@@ -11,93 +9,114 @@
         <file>scalable/alimenter.svg</file>
         <file>scalable/annuler.svg</file>
         <file>scalable/apparence.svg</file>
+        <file>scalable/apple-terminal.svg</file>
+        <file>scalable/arrow-clockwise.svg</file>
+        <file>scalable/arrow-down-circle.svg</file>
+        <file>scalable/arrow-down-to-line.svg</file>
+        <file>scalable/arrow-up-to-line.svg</file>
+        <file>scalable/arrow-uturn-left.svg</file>
+        <file>scalable/bolt.svg</file>
         <file>scalable/bug.svg</file>
+        <file>scalable/camera.svg</file>
         <file>scalable/captures.svg</file>
         <file>scalable/carre.svg</file>
-        <file>scalable/centralmods.svg</file>
         <file>scalable/cercle.svg</file>
         <file>scalable/chat.svg</file>
-        <file>scalable/checkupdate.svg</file>
+        <file>scalable/checkmark.svg</file>
+        <file>scalable/chevron-left.svg</file>
+        <file>scalable/chevron-right.svg</file>
+        <file>scalable/circle.svg</file>
         <file>scalable/cle.svg</file>
+        <file>scalable/clock.svg</file>
         <file>scalable/comptes.svg</file>
         <file>scalable/connexion.svg</file>
         <file>scalable/console.svg</file>
         <file>scalable/copier.svg</file>
-        <file>scalable/copy.svg</file>
-        <file>scalable/coremods.svg</file>
         <file>scalable/cpu.svg</file>
-        <file>scalable/custom-commands.svg</file>
+        <file>scalable/cube.svg</file>
         <file>scalable/decouvrir.svg</file>
+        <file>scalable/display.svg</file>
         <file>scalable/disque.svg</file>
+        <file>scalable/doc-text.svg</file>
         <file>scalable/dossiers.svg</file>
+        <file>scalable/ellipsis.svg</file>
         <file>scalable/envoyer.svg</file>
         <file>scalable/etincelles.svg</file>
-        <file>scalable/externaltools.svg</file>
+        <file>scalable/exclamationmark-triangle.svg</file>
+        <file>scalable/eye.svg</file>
         <file>scalable/favori.svg</file>
         <file>scalable/fermer.svg</file>
         <file>scalable/filtrer.svg</file>
-        <file>scalable/help.svg</file>
+        <file>scalable/folder.svg</file>
+        <file>scalable/gamecontroller.svg</file>
+        <file>scalable/gearshape.svg</file>
+        <file>scalable/globe.svg</file>
         <file>scalable/historique.svg</file>
         <file>scalable/horloge.svg</file>
+        <file>scalable/house.svg</file>
         <file>scalable/icone.svg</file>
+        <file>scalable/info-circle.svg</file>
         <file>scalable/info.svg</file>
-        <file>scalable/instance-settings.svg</file>
         <file>scalable/instance.svg</file>
         <file>scalable/instances.svg</file>
-        <file>scalable/jarmods.svg</file>
-        <file>scalable/java.svg</file>
+        <file>scalable/internaldrive.svg</file>
         <file>scalable/journal.svg</file>
+        <file>scalable/key.svg</file>
+        <file>scalable/ladybug.svg</file>
         <file>scalable/lancement.svg</file>
-        <file>scalable/language.svg</file>
-        <file>scalable/launcher.svg</file>
         <file>scalable/lien.svg</file>
-        <file>scalable/loader.svg</file>
-        <file>scalable/loadermods.svg</file>
-        <file>scalable/log.svg</file>
-        <file>scalable/logo.svg</file>
+        <file>scalable/line-horizontal-3-decrease.svg</file>
+        <file>scalable/link.svg</file>
+        <file>scalable/lock-shield.svg</file>
         <file>scalable/lune.svg</file>
-        <file>scalable/minecraft.svg</file>
+        <file>scalable/magnifyingglass.svg</file>
         <file>scalable/mods.svg</file>
         <file>scalable/monde.svg</file>
         <file>scalable/moniteur.svg</file>
-        <file>scalable/new.svg</file>
-        <file>scalable/news.svg</file>
-        <file>scalable/notes.svg</file>
+        <file>scalable/moon.svg</file>
         <file>scalable/nouveau.svg</file>
+        <file>scalable/paintpalette.svg</file>
         <file>scalable/paquet.svg</file>
         <file>scalable/parametres.svg</file>
-        <file>scalable/patreon.svg</file>
+        <file>scalable/pencil.svg</file>
+        <file>scalable/person-2.svg</file>
+        <file>scalable/person-crop-circle.svg</file>
+        <file>scalable/photo.svg</file>
+        <file>scalable/play.svg</file>
         <file>scalable/plus.svg</file>
+        <file>scalable/power.svg</file>
         <file>scalable/precedent.svg</file>
-        <file>scalable/proxy.svg</file>
+        <file>scalable/puzzlepiece-extension.svg</file>
+        <file>scalable/questionmark-circle.svg</file>
         <file>scalable/rapide.svg</file>
         <file>scalable/recherche.svg</file>
-        <file>scalable/refresh.svg</file>
         <file>scalable/renommer.svg</file>
         <file>scalable/reseau.svg</file>
-        <file>scalable/resourcepacks.svg</file>
+        <file>scalable/safari.svg</file>
         <file>scalable/sauver.svg</file>
-        <file>scalable/screenshots.svg</file>
         <file>scalable/securite.svg</file>
+        <file>scalable/server-rack.svg</file>
         <file>scalable/serveurs.svg</file>
-        <file>scalable/settings.svg</file>
-        <file>scalable/shaderpacks.svg</file>
         <file>scalable/soleil.svg</file>
         <file>scalable/son.svg</file>
-        <file>scalable/status-bad.svg</file>
-        <file>scalable/status-good.svg</file>
-        <file>scalable/status-locked.svg</file>
-        <file>scalable/status-yellow.svg</file>
-        <file>scalable/storage.svg</file>
+        <file>scalable/sparkles.svg</file>
+        <file>scalable/speaker-wave-2.svg</file>
+        <file>scalable/square-and-arrow-down.svg</file>
+        <file>scalable/square-grid-2x2.svg</file>
+        <file>scalable/square-on-square.svg</file>
+        <file>scalable/square.svg</file>
+        <file>scalable/star.svg</file>
         <file>scalable/suivant.svg</file>
         <file>scalable/supprimer.svg</file>
         <file>scalable/telechargements.svg</file>
         <file>scalable/telecharger.svg</file>
+        <file>scalable/terminal.svg</file>
+        <file>scalable/trash.svg</file>
         <file>scalable/utilisateur.svg</file>
         <file>scalable/valider.svg</file>
         <file>scalable/versions.svg</file>
-        <file>scalable/viewfolder.svg</file>
         <file>scalable/voir.svg</file>
-        <file>scalable/worlds.svg</file>
+        <file>scalable/wifi.svg</file>
+        <file>scalable/xmark.svg</file>
     </qresource>
 </RCC>
