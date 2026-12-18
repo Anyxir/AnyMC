@@ -44,6 +44,7 @@
 
 #include "settings/SettingsObject.h"
 #include "Application.h"
+#include "ui/pages/global/SettingsGroupReset.h"
 
 ProxyPage::ProxyPage(QWidget* parent) : QWidget(parent), ui(new Ui::ProxyPage)
 {
@@ -51,6 +52,17 @@ ProxyPage::ProxyPage(QWidget* parent) : QWidget(parent), ui(new Ui::ProxyPage)
     ui->tabWidget->tabBar()->hide();
     loadSettings();
     updateCheckboxStuff();
+    SettingsGroupReset::attach(
+        this,
+        { { QStringLiteral("proxyTypeBox"), { QStringLiteral("ProxyType") } },
+          { QStringLiteral("proxyAddrBox"),
+            { QStringLiteral("ProxyAddr"), QStringLiteral("ProxyPort") } },
+          { QStringLiteral("proxyAuthBox"),
+            { QStringLiteral("ProxyUser"), QStringLiteral("ProxyPass") } } },
+        [this] {
+            loadSettings();
+            updateCheckboxStuff();
+        });
 
     connect(ui->proxyGroup,
             QOverload<QAbstractButton*>::of(&QButtonGroup::buttonClicked), this,

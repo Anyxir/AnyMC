@@ -5,8 +5,16 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QVBoxLayout>
+#include <QVariantAnimation>
 
+#include "../themes/AnyMCStyle.h"
 #include "tasks/Task.h"
+
+namespace
+{
+// Interpolation largeur (spec 6) : 180 ms outCubic.
+constexpr int kProgressMs = 180;
+}  // namespace
 
 ProgressWidget::ProgressWidget(QWidget* parent, bool show_label)
     : QWidget(parent)
@@ -123,7 +131,31 @@ void ProgressWidget::handleTaskStatus(const QString& status)
 void ProgressWidget::handleTaskProgress(qint64 current, qint64 total)
 {
     m_bar->setMaximum(total);
-    m_bar->setValue(current);
+    const int target = static_cast<int>(current);
+    // Reduced-motion (spec 2.7) : saut direct, aucune interpolation.
+    if (!AnyMCStyle::animationsEnabled())
+    {
+        m_bar->setValue(target);
+        return;
+    }
+    // La barre rejoint la cible en 180 ms ; une seule animation a la fois
+    // (les evenements de progress frequent se relancent, travaille GUI
+    // thread leger, jamais de thread ni de boucle bloquante).
+    if (!m_valueAnim)
+    {
+        m_valueAnim = new QVariantAnimation(this);
+        m_valueAnim->setDuration(kProgressMs);
+        m_valueAnim->setEasingCurve(QEasingCurve::OutCubic);
+        connect(m_valueAnim, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant& value) { m_bar->setValue(value.toInt()); });
+    }
+    if (m_valueAnim->state() == QAbstractAnimation::Running)
+    {
+        m_valueAnim->stop();
+    }
+    m_valueAnim->setStartValue(m_bar->value());
+    m_valueAnim->setEndValue(target);
+    m_valueAnim->start();
 }
 void ProgressWidget::taskDestroyed()
 {

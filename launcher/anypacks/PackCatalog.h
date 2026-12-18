@@ -15,5 +15,8 @@ QVector<AnyMCPack> parseCatalog(const QByteArray& data, QString& error);
 
 bool isSupportedLoader(const QString& loader);
 
+/*! Seuls "mods-only" et "instance" sont acceptes. */
+bool isSupportedPackageType(const QString& packageType);
+
 bool isSafeUrl(const QString& url);
 }  // namespace AnyMC

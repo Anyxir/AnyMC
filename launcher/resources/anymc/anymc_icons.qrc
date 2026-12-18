@@ -121,5 +121,7 @@
         <file>scalable/ui-check-on-accent.svg</file>
         <file>scalable/ui-chevron-up.svg</file>
         <file>scalable/ui-chevron-down.svg</file>
+        <file>scalable/ui-switch-off.svg</file>
+        <file>scalable/ui-switch-on.svg</file>
     </qresource>
 </RCC>

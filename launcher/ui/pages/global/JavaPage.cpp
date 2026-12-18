@@ -60,6 +60,7 @@
 
 #include <FileSystem.h>
 #include "Application.h"
+#include "ui/pages/global/SettingsGroupReset.h"
 #include "SystemInformation.h"
 
 JavaPage::JavaPage(QWidget* parent) : QWidget(parent), ui(new Ui::JavaPage)
@@ -105,6 +106,19 @@ JavaPage::JavaPage(QWidget* parent) : QWidget(parent), ui(new Ui::JavaPage)
 
     loadSettings();
     refreshInstalledJava();
+    SettingsGroupReset::attach(
+        this,
+        { { QStringLiteral("memoryGroupBox"),
+            { QStringLiteral("MinMemAlloc"), QStringLiteral("MaxMemAlloc"),
+              QStringLiteral("PermGen") } },
+          { QStringLiteral("automaticJavaGroupBox"),
+            { QStringLiteral("AutomaticJava"),
+              QStringLiteral("AutomaticJavaProvider") } },
+          { QStringLiteral("javaSettingsGroupBox"),
+            { QStringLiteral("JavaPath"), QStringLiteral("JvmArgs"),
+              QStringLiteral("IgnoreJavaCompatibility"),
+              QStringLiteral("IgnoreJavaWizard") } } },
+        [this] { loadSettings(); });
 }
 
 JavaPage::~JavaPage()
@@ -234,12 +248,11 @@ void JavaPage::on_removeJavaBtn_clicked()
         return;
     }
 
-    auto answer = CustomMessageBox::selectable(
-                      this, tr("Remove Java"),
-                      tr("Remove %1?\nThis deletes %2")
+    auto answer = CustomMessageBox::destructive(
+                      this, tr("Supprimer Java"),
+                      tr("Supprimer %1 ?\nCela supprime %2")
                           .arg(runtime->displayName(), runtime->directory),
-                      QMessageBox::Question, QMessageBox::Yes | QMessageBox::No,
-                      QMessageBox::No)
+                      tr("Supprimer"))
                       ->exec();
     if (answer != QMessageBox::Yes)
     {
@@ -249,8 +262,8 @@ void JavaPage::on_removeJavaBtn_clicked()
     if (!JavaRuntime::removeRuntime(*runtime))
     {
         CustomMessageBox::selectable(
-            this, tr("Remove Java"),
-            tr("Could not delete %1. Is it still in use?")
+            this, tr("Supprimer Java"),
+            tr("Impossible de supprimer %1. Est-il encore en utilisation ?")
                 .arg(runtime->directory),
             QMessageBox::Warning)
             ->exec();
@@ -282,8 +295,8 @@ void JavaPage::updateMemoryWarning()
     if (maxMem < 1024)
     {
         ui->lowMemWarnLabel->setText(
-            tr("Allocating less than 1024 MiB may cause performance issues on "
-               "newer versions! Use with caution."));
+            tr("Allouer moins de 1024 MiB peut provoquer des problèmes de performance sur "
+               "les versions récentes ! À utiliser avec précaution."));
         ui->lowMemWarnWidget->show();
     }
     else
@@ -314,7 +327,7 @@ void JavaPage::on_javaDetectBtn_clicked()
     JavaInstallPtr java;
 
     VersionSelectDialog vselect(APPLICATION->javalist().get(),
-                                tr("Select a Java version"), this, true);
+                                tr("Sélectionner une version de Java"), this, true);
     vselect.setResizeOn(2);
     vselect.exec();
 
@@ -329,7 +342,7 @@ void JavaPage::on_javaDetectBtn_clicked()
 void JavaPage::on_javaBrowseBtn_clicked()
 {
     QString raw_path =
-        QFileDialog::getOpenFileName(this, tr("Find Java executable"));
+        QFileDialog::getOpenFileName(this, tr("Trouver l'exécutable Java"));
 
     // do not allow current dir - it's dirty. Do not allow dirs that don't exist
     if (raw_path.isEmpty())

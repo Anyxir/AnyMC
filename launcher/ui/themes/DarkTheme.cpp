@@ -70,6 +70,15 @@ QString DarkTheme::appStyleSheet()
             cached = "QToolTip { color: #ffffff; background-color: #2a82da; border: "
                      "1px solid white; }";
         }
+        // Composants fins (toggle, badge, skeleton, etats manquants) :
+        // fusionnes a la feuille globale, meme contrat de chargement.
+        QFile controls(":/themes/anymc_controls.qss");
+        if (controls.open(QFile::ReadOnly | QFile::Text)) {
+            cached += QLatin1Char('\n');
+            cached += QString::fromUtf8(controls.readAll());
+        } else {
+            qWarning() << "AnyMC: feuille des composants fins introuvable.";
+        }
     }
     if (!logged) {
         logged = true;

@@ -35,6 +35,7 @@
 
 #include "Application.h"
 #include "NewInstanceDialog.h"
+#include "BuildConfig.h"
 #include "ui_NewInstanceDialog.h"
 
 #include <icons/IconList.h>
@@ -123,6 +124,8 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
     HelpButton->setAutoDefault(false);
     connect(HelpButton, &QPushButton::clicked, m_container,
             &PageContainer::help);
+    // Lien d aide mort retire : bouton masque sans URL d aide configurée.
+    HelpButton->setVisible(!BuildConfig.HELP_URL.isEmpty());
 
     if (!url.isEmpty())
     {

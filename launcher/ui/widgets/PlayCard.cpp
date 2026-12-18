@@ -1,8 +1,12 @@
 #include "PlayCard.h"
 
+#include <QDateTime>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLocale>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "Application.h"
@@ -31,7 +35,7 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
 
     m_icon = new QLabel(this);
     m_icon->setObjectName(QStringLiteral("playCardIcon"));
-    m_icon->setFixedSize(96, 96);
+    m_icon->setFixedSize(64, 64);
     m_icon->setAlignment(Qt::AlignCenter);
     root->addWidget(m_icon, 0, Qt::AlignTop);
 
@@ -46,10 +50,15 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     m_subtitle->setObjectName(QStringLiteral("playCardSubtitle"));
     column->addWidget(m_subtitle);
 
-    m_details = new QLabel(this);
-    m_details->setObjectName(QStringLiteral("playCardDetails"));
-    m_details->setWordWrap(true);
-    column->addWidget(m_details);
+    // Badges version MC / loader / type (spec 5.1) : rangee de pastilles.
+    m_badges = new QHBoxLayout();
+    m_badges->setSpacing(6);
+    m_badges->setObjectName(QStringLiteral("playBadges"));
+    column->addLayout(m_badges);
+
+    m_lastLaunch = new QLabel(this);
+    m_lastLaunch->setObjectName(QStringLiteral("playLastLaunch"));
+    column->addWidget(m_lastLaunch);
 
     auto actions = new QHBoxLayout();
     actions->setSpacing(8);
@@ -58,40 +67,96 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     m_play->setObjectName(QStringLiteral("playCardPlay"));
     m_play->setDefault(true);
     connect(m_play, &QPushButton::clicked, this, &PlayCard::playRequested);
-    actions->addWidget(m_play);
+    actions->addWidget(m_play, 1);
+
+    m_folder = new QPushButton(this);
+    m_folder->setObjectName(QStringLiteral("playCardFolder"));
+    connect(m_folder, &QPushButton::clicked, this, &PlayCard::folderRequested);
+    actions->addWidget(m_folder);
 
     m_edit = new QPushButton(this);
     m_edit->setObjectName(QStringLiteral("playCardEdit"));
     connect(m_edit, &QPushButton::clicked, this, &PlayCard::editRequested);
     actions->addWidget(m_edit);
 
-    actions->addStretch(1);
     column->addLayout(actions);
     column->addStretch(1);
 
     root->addLayout(column, 1);
+
+    // Etat vide de la carte : rien a lancer pour l instant.
+    m_play->setText(tr("Jouer"));
+    m_folder->setText(tr("Dossier"));
+    m_edit->setText(tr("Modifier l'instance"));
+    m_play->setEnabled(false);
+    m_folder->setEnabled(false);
+    m_edit->setEnabled(false);
+    // Marge de securite : le sizeHint du QPushButton ignore le padding QSS
+    // (16px + bord) -> "Dossier"/"Modifier l'instance" etaient coupes. Differe
+    // : au moment de la creation, la police QSS n est pas encore appliquee.
+    QTimer::singleShot(0, this, [this]() {
+        for (auto* btn : { m_play, m_folder, m_edit })
+        {
+            const int need =
+                QFontMetrics(btn->font()).horizontalAdvance(btn->text()) + 48;
+            btn->setMinimumWidth(need);
+        }
+    });
+}
+
+QLabel* PlayCard::makeBadge(const QString& text)
+{
+    auto* badge = new QLabel(text, this);
+    badge->setObjectName(QStringLiteral("playBadge"));
+    badge->setAlignment(Qt::AlignCenter);
+    // Pastille compacte : sans Fixed, la pastille s etire sur toute la
+    // rangee et ressemble a un champ de saisie.
+    badge->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    // Marge de securite : le sizeHint du QLabel sous-estime le rendu reel
+    // (padding QSS + gras) -> le texte des pastilles etait coupe. On
+    // recalcule apres polish, quand la police QSS est effective.
+    QTimer::singleShot(0, badge, [badge]() {
+        const int need =
+            QFontMetrics(badge->font()).horizontalAdvance(badge->text()) + 22;
+        if (badge->width() < need)
+            badge->setFixedWidth(need);
+    });
+    return badge;
 }
 
 void PlayCard::setInstance(BaseInstance* instance)
 {
+    // Les badges sont reconstruits a chaque instance.
+    while (m_badges->count() > 0)
+    {
+        auto* item = m_badges->takeAt(0);
+        if (auto* widget = item->widget())
+        {
+            widget->deleteLater();
+        }
+        delete item;
+    }
+
     if (!instance)
     {
         m_icon->clear();
         m_title->setText(tr("Aucune instance selectionnee"));
         m_subtitle->setText(tr("Choisis une instance dans la page Instances pour la lancer."));
-        m_details->clear();
-        m_play->setText(tr("Lancer"));
-        m_edit->setText(tr("Modifier l'instance"));
+        m_lastLaunch->clear();
         m_play->setEnabled(false);
+        m_folder->setEnabled(false);
         m_edit->setEnabled(false);
         return;
     }
 
-    m_icon->setPixmap(APPLICATION->icons()->getIcon(instance->iconKey()).pixmap(96, 96));
+    m_icon->setPixmap(APPLICATION->icons()->getIcon(instance->iconKey()).pixmap(64, 64));
     m_title->setText(instance->name());
     m_subtitle->setText(instance->getStatusbarDescription());
 
-    QStringList details;
+    // Badges : version Minecraft, loader, type (pack gere ou instance).
+    QStringList badges;
+    QString loaderText;
+    QString mcVersion;
     auto mcInstance = dynamic_cast<MinecraftInstance*>(instance);
     if (mcInstance && mcInstance->getPackProfile())
     {
@@ -99,16 +164,7 @@ void PlayCard::setInstance(BaseInstance* instance)
         auto mc = profile->getComponent("net.minecraft");
         if (mc)
         {
-            // La version exacte est plus utile que le seul nom du composant.
-            QString mcVersion = mc->getVersion();
-            if (mcVersion.isEmpty())
-            {
-                details << mc->getName();
-            }
-            else
-            {
-                details << QStringLiteral("%1 %2").arg(mc->getName(), mcVersion);
-            }
+            mcVersion = mc->getVersion().isEmpty() ? mc->getName() : mc->getVersion();
         }
         auto loaders = profile->getModLoaders();
         if (loaders != ModAPI::Unspecified)
@@ -123,17 +179,42 @@ void PlayCard::setInstance(BaseInstance* instance)
                     names << ModAPI::getModLoaderString(type);
                 }
             }
-            details << names.join(" + ");
+            loaderText = names.join(" + ");
         }
     }
-    if (details.isEmpty())
+    if (!mcVersion.isEmpty())
     {
-        details << instance->instanceRoot();
+        badges << mcVersion;
     }
-    m_details->setText(details.join("   •   "));
+    if (!loaderText.isEmpty())
+    {
+        badges << loaderText;
+    }
+    badges << (instance->isManagedPack() ? instance->getManagedPackType() : tr("Instance"));
+    for (const auto& text : badges)
+    {
+        m_badges->addWidget(makeBadge(text));
+    }
+    m_badges->addStretch(1);
 
-    m_play->setText(tr("Lancer"));
+    const qint64 lastLaunch = instance->lastLaunch();
+    if (lastLaunch > 0)
+    {
+        const auto stamp =
+            QLocale::system().toString(QDateTime::fromMSecsSinceEpoch(lastLaunch), QLocale::ShortFormat);
+        m_lastLaunch->setText(tr("Dernier lancement : %1").arg(stamp));
+        m_lastLaunch->show();
+    }
+    else
+    {
+        m_lastLaunch->setText(tr("Jamais lancée"));
+        m_lastLaunch->show();
+    }
+
+    m_play->setText(tr("Jouer"));
+    m_folder->setText(tr("Dossier"));
     m_edit->setText(tr("Modifier l'instance"));
     m_play->setEnabled(true);
+    m_folder->setEnabled(true);
     m_edit->setEnabled(true);
 }

@@ -46,6 +46,7 @@
 #include "tools/BaseProfiler.h"
 #include <FileSystem.h>
 #include "Application.h"
+#include "ui/pages/global/SettingsGroupReset.h"
 #include <tools/MCEditTool.h>
 
 ExternalToolsPage::ExternalToolsPage(QWidget* parent)
@@ -60,6 +61,17 @@ ExternalToolsPage::ExternalToolsPage(QWidget* parent)
     ui->jvisualvmLink->setOpenExternalLinks(true);
     ui->jprofilerLink->setOpenExternalLinks(true);
     loadSettings();
+    SettingsGroupReset::attach(
+        this,
+        { { QStringLiteral("groupBox_2"),
+            { QStringLiteral("JProfilerPath") } },
+          { QStringLiteral("groupBox_3"),
+            { QStringLiteral("JVisualVMPath") } },
+          { QStringLiteral("groupBox_4"),
+            { QStringLiteral("MCEditPath") } },
+          { QStringLiteral("editorsBox"),
+            { QStringLiteral("JsonEditor") } } },
+        [this] { loadSettings(); });
 }
 
 ExternalToolsPage::~ExternalToolsPage()
@@ -106,7 +118,7 @@ void ExternalToolsPage::on_jprofilerPathBtn_clicked()
     do
     {
         raw_dir = QFileDialog::getExistingDirectory(
-            this, tr("JProfiler Folder"), raw_dir);
+            this, tr("Dossier JProfiler"), raw_dir);
         if (raw_dir.isEmpty())
         {
             break;
@@ -116,7 +128,7 @@ void ExternalToolsPage::on_jprofilerPathBtn_clicked()
         {
             QMessageBox::critical(
                 this, tr("Error"),
-                tr("Error while checking JProfiler install:\n%1").arg(error));
+                tr("Erreur lors de la vérification de l'installation de JProfiler :\n%1").arg(error));
             continue;
         }
         else
@@ -134,12 +146,12 @@ void ExternalToolsPage::on_jprofilerCheckBtn_clicked()
     {
         QMessageBox::critical(
             this, tr("Error"),
-            tr("Error while checking JProfiler install:\n%1").arg(error));
+            tr("Erreur lors de la vérification de l'installation de JProfiler :\n%1").arg(error));
     }
     else
     {
         QMessageBox::information(this, tr("OK"),
-                                 tr("JProfiler setup seems to be OK"));
+                                 tr("La configuration de JProfiler semble correcte"));
     }
 }
 
@@ -149,7 +161,7 @@ void ExternalToolsPage::on_jvisualvmPathBtn_clicked()
     QString error;
     do
     {
-        raw_dir = QFileDialog::getOpenFileName(this, tr("JVisualVM Executable"),
+        raw_dir = QFileDialog::getOpenFileName(this, tr("Exécutable JVisualVM"),
                                                raw_dir);
         if (raw_dir.isEmpty())
         {
@@ -160,7 +172,7 @@ void ExternalToolsPage::on_jvisualvmPathBtn_clicked()
         {
             QMessageBox::critical(
                 this, tr("Error"),
-                tr("Error while checking JVisualVM install:\n%1").arg(error));
+                tr("Erreur lors de la vérification de l'installation de JVisualVM :\n%1").arg(error));
             continue;
         }
         else
@@ -178,12 +190,12 @@ void ExternalToolsPage::on_jvisualvmCheckBtn_clicked()
     {
         QMessageBox::critical(
             this, tr("Error"),
-            tr("Error while checking JVisualVM install:\n%1").arg(error));
+            tr("Erreur lors de la vérification de l'installation de JVisualVM :\n%1").arg(error));
     }
     else
     {
         QMessageBox::information(this, tr("OK"),
-                                 tr("JVisualVM setup seems to be OK"));
+                                 tr("La configuration de JVisualVM semble correcte"));
     }
 }
 
@@ -194,10 +206,10 @@ void ExternalToolsPage::on_mceditPathBtn_clicked()
     do
     {
 #ifdef Q_OS_MACOS
-        raw_dir = QFileDialog::getOpenFileName(this, tr("MCEdit Application"),
+        raw_dir = QFileDialog::getOpenFileName(this, tr("Application MCEdit"),
                                                raw_dir);
 #else
-        raw_dir = QFileDialog::getExistingDirectory(this, tr("MCEdit Folder"),
+        raw_dir = QFileDialog::getExistingDirectory(this, tr("Dossier MCEdit"),
                                                     raw_dir);
 #endif
         if (raw_dir.isEmpty())
@@ -209,7 +221,7 @@ void ExternalToolsPage::on_mceditPathBtn_clicked()
         {
             QMessageBox::critical(
                 this, tr("Error"),
-                tr("Error while checking MCEdit install:\n%1").arg(error));
+                tr("Erreur lors de la vérification de l'installation de MCEdit :\n%1").arg(error));
             continue;
         }
         else
@@ -226,19 +238,19 @@ void ExternalToolsPage::on_mceditCheckBtn_clicked()
     {
         QMessageBox::critical(
             this, tr("Error"),
-            tr("Error while checking MCEdit install:\n%1").arg(error));
+            tr("Erreur lors de la vérification de l'installation de MCEdit :\n%1").arg(error));
     }
     else
     {
         QMessageBox::information(this, tr("OK"),
-                                 tr("MCEdit setup seems to be OK"));
+                                 tr("La configuration de MCEdit semble correcte"));
     }
 }
 
 void ExternalToolsPage::on_jsonEditorBrowseBtn_clicked()
 {
     QString raw_file =
-        QFileDialog::getOpenFileName(this, tr("JSON Editor"),
+        QFileDialog::getOpenFileName(this, tr("Éditeur JSON"),
                                      ui->jsonEditorTextBox->text().isEmpty()
 #if defined(Q_OS_LINUX)
                                          ? QString("/usr/bin")
@@ -265,8 +277,8 @@ void ExternalToolsPage::on_jsonEditorBrowseBtn_clicked()
     else
     {
         QMessageBox::warning(
-            this, tr("Invalid"),
-            tr("The file chosen does not seem to be an executable"));
+            this, tr("Invalide"),
+            tr("Le fichier choisi ne semble pas être un exécutable"));
     }
 }
 

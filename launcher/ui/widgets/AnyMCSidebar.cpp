@@ -3,11 +3,16 @@
 #include <QAbstractButton>
 #include <QFile>
 #include <QLabel>
+#include <QPropertyAnimation>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "tasks/TaskFeedbackModel.h"
+#include "ui/themes/AnyMCStyle.h"
+#include "ui/widgets/TaskIndicator.h"
 
 AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
 {
@@ -51,10 +56,18 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
     m_entries->setSpacing(4);
     layout->addLayout(m_entries, 1);
 
+    // Pastille de selection glissante (spec 4.1 : etat actif anime). Elle
+    // est placee derriere les boutons : seul son bord gauche depasse.
+    // WA_StyledBackground obligatoire : sans lui, QWidget simple ignore le
+    // fond decrit par la feuille (meme piege que la sidebar).
+    m_indicator = new QWidget(this);
+    m_indicator->setObjectName(QStringLiteral("anymcSidebarIndicator"));
+    m_indicator->setAttribute(Qt::WA_StyledBackground, true);
+    m_indicator->lower();
+
     addEntry(Home, "Accueil", "launcher");
     addEntry(Instances, "Instances", "viewfolder");
     addEntry(Discover, "Découvrir", "news");
-    addEntry(Downloads, "Téléchargements", "storage");
     addEntry(Accounts, "Comptes", "accounts");
     addEntry(Settings, "Paramètres", "settings");
 
@@ -62,6 +75,25 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
     m_version->setObjectName(QStringLiteral("anymcSidebarVersion"));
     m_version->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_version);
+
+    // Position initiale de la pastille : les boutons n ont pas encore de
+    // geometrie tant que le layout n a pas tourne. Deux tentatives (0 ms
+    // puis 250 ms) couvrent le premier affichage sans boucle infinie.
+    QTimer::singleShot(0, this, [this]() { updateIndicator(false); });
+    QTimer::singleShot(250, this, [this]() { updateIndicator(false); });
+}
+
+void AnyMCSidebar::setTaskModel(TaskFeedbackModel* model)
+{
+    // Bouton hors navigation (aucune section) : il ouvre un popover, la
+    // page Telechargements n existe plus (Jalon 2).
+    auto* indicator = new TaskIndicator(model, this);
+    auto* mainLayout = qobject_cast<QVBoxLayout*>(layout());
+    if (mainLayout)
+    {
+        // Juste au dessus de la version, en pied de sidebar.
+        mainLayout->insertWidget(mainLayout->indexOf(m_version), indicator);
+    }
 }
 
 void AnyMCSidebar::addEntry(Section section, const char* text, const QString& iconName)
@@ -79,7 +111,7 @@ void AnyMCSidebar::addEntry(Section section, const char* text, const QString& ic
     });
     m_entries->addWidget(button);
     m_buttons.append(button);
-    if (section == Instances)
+    if (section == Home)
     {
         button->setChecked(true);
     }
@@ -91,5 +123,66 @@ void AnyMCSidebar::setCurrentSection(Section section)
     for (auto* button : m_buttons)
     {
         button->setChecked(button->property("section").toInt() == int(section));
+    }
+    updateIndicator(true);
+}
+
+void AnyMCSidebar::updateIndicator(bool animate)
+{
+    QAbstractButton* active = nullptr;
+    for (auto* button : m_buttons)
+    {
+        if (button->property("section").toInt() == int(m_current))
+        {
+            active = button;
+            break;
+        }
+    }
+    // Pas de bouton actif, ou layout pas encore tourne (geometrie vide) :
+    // on ne peint rien plutot qu une pastille de taille invalide.
+    if (!active || active->height() <= 0)
+    {
+        m_indicator->hide();
+        return;
+    }
+
+    // Pastille fine sur le bord gauche de la rangee active : le texte du
+    // bouton reste entierement lisible. Coordonnees dans la sidebar via
+    // mapTo (le bouton vit dans m_entries, pas en enfant direct).
+    const QPoint topLeft = active->mapTo(this, QPoint(0, 0));
+    const QRect target(topLeft.x() - 8, topLeft.y() + 8, 3, active->height() - 16);
+    if (target.height() <= 0)
+    {
+        m_indicator->hide();
+        return;
+    }
+
+    if (!m_indicator->isVisible())
+    {
+        m_indicator->setGeometry(target);
+        m_indicator->show();
+        m_indicator->raise();
+        return;
+    }
+
+    const QRect from = m_indicator->geometry();
+    if (from == target)
+    {
+        return;
+    }
+    // Etat actif anime (spec 2.7 : 180 ms outCubic) ; reduced-motion =
+    // deplacement immediat.
+    if (animate && AnyMCStyle::animationsEnabled())
+    {
+        auto* animation = new QPropertyAnimation(m_indicator, "geometry", m_indicator);
+        animation->setDuration(180);
+        animation->setStartValue(from);
+        animation->setEndValue(target);
+        animation->setEasingCurve(QEasingCurve::OutCubic);
+        animation->start(QPropertyAnimation::DeleteWhenStopped);
+    }
+    else
+    {
+        m_indicator->setGeometry(target);
     }
 }

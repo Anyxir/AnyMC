@@ -48,13 +48,13 @@
        <item>
         <widget class="QGroupBox" name="memoryGroupBox">
          <property name="title">
-          <string>Memory</string>
+          <string>Mémoire</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_2">
           <item row="1" column="1">
            <widget class="QSpinBox" name="maxMemSpinBox">
             <property name="toolTip">
-             <string>The maximum amount of memory Minecraft is allowed to use.</string>
+             <string>La quantité de mémoire maximale autorisée pour Minecraft.</string>
             </property>
             <property name="suffix">
              <string notr="true"> MiB</string>
@@ -76,7 +76,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="labelMaxMem">
             <property name="text">
-             <string>Ma&amp;ximum memory allocation:</string>
+             <string>Allocation mémoire ma&amp;ximale :</string>
             </property>
             <property name="buddy">
              <cstring>maxMemSpinBox</cstring>
@@ -86,7 +86,7 @@
           <item row="3" column="1">
            <widget class="QSpinBox" name="permGenSpinBox">
             <property name="toolTip">
-             <string>The amount of memory available to store loaded Java classes.</string>
+             <string>La quantité de mémoire disponible pour stocker les classes Java chargées.</string>
             </property>
             <property name="suffix">
              <string notr="true"> MiB</string>
@@ -108,7 +108,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="labelMinMem">
             <property name="text">
-             <string>&amp;Minimum memory allocation:</string>
+             <string>Allocation mémoire &amp;minimale :</string>
             </property>
             <property name="buddy">
              <cstring>minMemSpinBox</cstring>
@@ -128,7 +128,7 @@
           <item row="0" column="1">
            <widget class="QSpinBox" name="minMemSpinBox">
             <property name="toolTip">
-             <string>The amount of memory Minecraft is started with.</string>
+             <string>La quantité de mémoire avec laquelle Minecraft démarre.</string>
             </property>
             <property name="suffix">
              <string notr="true"> MiB</string>
@@ -178,7 +178,7 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>Allocating less than 1024 MiB may cause performance issues on newer versions! Use with caution.</string>
+                <string>Allouer moins de 1024 MiB peut provoquer des problèmes de performance sur les versions récentes ! À utiliser avec précaution.</string>
                </property>
                <property name="wordWrap">
                 <bool>true</bool>
@@ -194,23 +194,23 @@
        <item>
         <widget class="QGroupBox" name="automaticJavaGroupBox">
          <property name="title">
-          <string>Automatic Java</string>
+          <string>Java automatique</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_4">
           <item row="0" column="0" colspan="2">
            <widget class="QCheckBox" name="automaticJavaCheckbox">
             <property name="toolTip">
-             <string>If enabled, each instance uses an installed Java runtime that fits its Minecraft version, and the launcher downloads one when none is installed. Instances that set their own Java location are not affected.</string>
+             <string>Si activé, chaque instance utilise un runtime Java installé qui correspond à sa version de Minecraft, et le lanceur en télécharge un lorsqu'aucun n'est installé. Les instances qui définissent leur propre chemin Java ne sont pas affectées.</string>
             </property>
             <property name="text">
-             <string>Automatically choose and &amp;download the Java each instance needs</string>
+             <string>Choisir et &amp;télécharger automatiquement le Java dont chaque instance a besoin</string>
             </property>
            </widget>
           </item>
           <item row="1" column="0">
            <widget class="QLabel" name="labelJavaProvider">
             <property name="text">
-             <string>Download Java &amp;from:</string>
+             <string>Télécharger Java &amp;depuis :</string>
             </property>
             <property name="buddy">
              <cstring>javaProviderComboBox</cstring>
@@ -226,7 +226,7 @@
              </sizepolicy>
             </property>
             <property name="toolTip">
-             <string>Where the launcher downloads Java from when an instance needs a version that is not installed.</string>
+             <string>D'où le lanceur télécharge le Java lorsqu'une instance nécessite une version non installée.</string>
             </property>
            </widget>
           </item>
@@ -236,7 +236,7 @@
        <item>
         <widget class="QGroupBox" name="javaSettingsGroupBox">
          <property name="title">
-          <string>Java Runtime</string>
+          <string>Runtime Java</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_3">
           <item row="3" column="1">
@@ -248,7 +248,7 @@
              </sizepolicy>
             </property>
             <property name="text">
-             <string>&amp;Auto-detect...</string>
+             <string>&amp;Détection automatique...</string>
             </property>
            </widget>
           </item>
@@ -261,7 +261,7 @@
              </sizepolicy>
             </property>
             <property name="text">
-             <string>JVM arguments:</string>
+             <string>Arguments JVM :</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
@@ -277,7 +277,7 @@
              </sizepolicy>
             </property>
             <property name="text">
-             <string>&amp;Java path:</string>
+             <string>&amp;Chemin Java :</string>
             </property>
             <property name="buddy">
              <cstring>javaPathTextBox</cstring>
@@ -293,7 +293,7 @@
              </sizepolicy>
             </property>
             <property name="text">
-             <string>&amp;Test</string>
+             <string>&amp;Tester</string>
             </property>
            </widget>
           </item>
@@ -323,7 +323,14 @@
             </item>
            </layout>
           </item>
-          <item row="4" column="1">
+          <item row="4" column="0" colspan="3">
+           <widget class="QLabel" name="settingsSectionSubtitle">
+            <property name="text">
+             <string>Avancé</string>
+            </property>
+           </widget>
+          </item>
+          <item row="5" column="1">
            <widget class="QCheckBox" name="skipCompatibilityCheckbox">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -332,20 +339,20 @@
              </sizepolicy>
             </property>
             <property name="toolTip">
-             <string>If enabled, the launcher will not check if an instance is compatible with the selected Java version.</string>
+             <string>Si activé, le lanceur ne vérifiera pas si une instance est compatible avec la version de Java sélectionnée.</string>
             </property>
             <property name="text">
-             <string>&amp;Skip Java compatibility checks</string>
+             <string>&amp;Ignorer les vérifications de compatibilité Java</string>
             </property>
            </widget>
           </item>
-          <item row="5" column="1">
+          <item row="6" column="1">
            <widget class="QCheckBox" name="skipJavaWizardCheckbox">
             <property name="toolTip">
-             <string>If enabled, the launcher will not prompt you to choose a Java version if one isn't found.</string>
+             <string>Si activé, le lanceur ne vous demandera pas de choisir une version de Java si aucune n'est trouvée.</string>
             </property>
             <property name="text">
-             <string>Skip Java &amp;Wizard</string>
+             <string>Ignorer l'assistant Java</string>
             </property>
            </widget>
           </item>
@@ -374,7 +381,7 @@
        <item>
         <widget class="QGroupBox" name="installedJavaGroupBox">
          <property name="title">
-          <string>Installed Java Runtimes</string>
+          <string>Runtimes Java installés</string>
          </property>
          <layout class="QHBoxLayout" name="horizontalLayout_3">
           <item>
@@ -400,7 +407,7 @@
             </column>
             <column>
              <property name="text">
-              <string>Path</string>
+              <string>Chemin</string>
              </property>
             </column>
            </widget>
@@ -410,31 +417,31 @@
             <item>
              <widget class="QPushButton" name="installJavaBtn">
               <property name="text">
-               <string>&amp;Install...</string>
+               <string>&amp;Installer...</string>
               </property>
              </widget>
             </item>
             <item>
              <widget class="QPushButton" name="removeJavaBtn">
               <property name="text">
-               <string>&amp;Remove</string>
+               <string>&amp;Retirer</string>
               </property>
              </widget>
             </item>
             <item>
              <widget class="QPushButton" name="useJavaBtn">
               <property name="toolTip">
-               <string>Put the selected runtime into the Java path field.</string>
+               <string>Placer le runtime sélectionné dans le champ du chemin Java.</string>
               </property>
               <property name="text">
-               <string>&amp;Use as Java path</string>
+               <string>&amp;Utiliser comme chemin Java</string>
               </property>
              </widget>
             </item>
             <item>
              <widget class="QPushButton" name="openJavaFolderBtn">
               <property name="text">
-               <string>&amp;Open Folder</string>
+               <string>&amp;Ouvrir le dossier</string>
               </property>
              </widget>
             </item>

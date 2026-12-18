@@ -200,8 +200,11 @@ private slots:
 
     void selectionBad();
 
-    void startTask(Task* task);
-    void addDownloadEntry(Task* task);
+    /*!
+     * Lance une tâche et la suivi pour l'indicateur de tâches + les toasts.
+     * `title` est le libellé affiché ; vide = objectName puis describe().
+     */
+    void startTask(Task* task, const QString& title = QString());
 
     /*! Repli francais tant qu'AnyMC n'a pas sa traduction pour un libelle. */
     static QString frenchFallback(const QString& translated, const QString& french)
@@ -239,6 +242,17 @@ public slots:
     void anyMCPacksReady(const QVector<class AnyMCPack>& packs);
     void anyMCPacksFailed(const QString& reason);
 
+    /*! Reapplique l'etat d'installation sur les cartes du catalogue. */
+    void refreshPackStates();
+
+    /*! Comptes (spec 5.4) : reconstruit ou resynchronise les cartes de la
+     *  page Comptes. Publique : appelee aussi par la coquille (setupUi). */
+    void refreshAccountCards();
+
+    /*! Accueil (spec 5.1) : bienvenue, carte principale, recents, raccourcis,
+     * etat vide. Publique : appelee aussi par la coquille (setupUi). */
+    void refreshHome();
+
 #ifndef Q_OS_MACOS
     void keyReleaseEvent(QKeyEvent* event) override;
 #endif
@@ -247,6 +261,10 @@ public slots:
 
 private:
     void retranslateUi();
+
+    /*! Filtres de la page Decouvrir (spec 5.3) : recherche + combos,
+     *  repositionne les cartes (A la une + grille). */
+    void applyPackFilters();
 
     void addInstance(QString url = QString());
     void activateInstance(InstancePtr instance);
@@ -258,6 +276,11 @@ private:
     void selectFirstInstance();
     void focusInstanceSearch();
     void clearInstanceSearch();
+    // Barre d'outils Instances (spec 5.2)
+    void recomputeInstanceSizes();
+    void refillInstanceLoaderFilter();
+    void updateInstanceEmptyState();
+    void syncInstanceSortCombo();
     void launchSelectedInstance();
     void launchSelectedInstanceOffline();
     void launchSelectedInstanceDemo();
@@ -285,7 +308,12 @@ private:
 
     // Catalogue AnyMC Packs (page Decouvrir)
     class PackIndex* m_packIndex = nullptr;
-    QList<Task*> m_downloadEntries;
+    QVector<class AnyMCPack> m_anyMCPacks;
+
+    // Suivi des taches + notifications (Jalon 2, remplacent l ecran
+    // Telechargements supprime).
+    class TaskFeedbackModel* m_taskFeedback = nullptr;
+    class AnyMCToast* m_toasts = nullptr;
 
     InstancePtr m_selectedInstance;
     QString m_currentInstIcon;

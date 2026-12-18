@@ -39,6 +39,7 @@
 #include "PageContainer_p.h"
 
 #include <QStackedLayout>
+#include <QScrollArea>
 #include <QSortFilterProxyModel>
 #include <QUrl>
 #include <QListView>
@@ -84,8 +85,8 @@ protected:
 };
 
 PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId,
-                             QWidget* parent)
-    : QWidget(parent)
+                             QWidget* parent, bool scrollContent)
+    : QWidget(parent), m_scrollContent(scrollContent)
 {
     createUI();
     m_model = new PageModel(this);
@@ -98,6 +99,11 @@ PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId,
         page->listIndex = counter;
         page->setParentContainer(this);
         counter++;
+    }
+    // Spec 5.5 : aucune scrollbar horizontale dans les pages de reglages.
+    for (auto* area : findChildren<QScrollArea*>())
+    {
+        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     }
     m_model->setPages(pages);
 
@@ -161,11 +167,13 @@ void PageContainer::createUI()
 {
     m_pageStack = new QStackedLayout;
     m_pageList = new PageView;
+    m_pageList->setObjectName(QStringLiteral("settingsNav"));
     m_header = new QLabel();
+    m_header->setObjectName(QStringLiteral("settingsPageTitle"));
     m_iconHeader = new IconLabel(this, QIcon(), QSize(24, 24));
 
     QFont headerLabelFont = m_header->font();
-    headerLabelFont.setBold(true);
+    headerLabelFont.setWeight(QFont::Black);
     const int pointSize = headerLabelFont.pointSize();
     if (pointSize > 0)
     {
@@ -194,7 +202,24 @@ void PageContainer::createUI()
     m_layout = new QGridLayout;
     m_layout->addLayout(headerHLayout, 0, 1, 1, 1);
     m_layout->addWidget(m_pageList, 0, 0, 2, 1);
-    m_layout->addLayout(m_pageStack, 1, 1, 1, 1);
+    if (m_scrollContent)
+    {
+        // Spec 5.5 : seule la zone de contenu défile ; la nav (colonne 0) et
+        // l'en-tête (ligne 0) restent fixes pendant le scroll.
+        auto* contentScroll = new QScrollArea(this);
+        contentScroll->setObjectName(QStringLiteral("settingsContentScroll"));
+        contentScroll->setFrameShape(QFrame::NoFrame);
+        contentScroll->setWidgetResizable(true);
+        contentScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        auto* content = new QWidget(contentScroll);
+        content->setLayout(m_pageStack);
+        contentScroll->setWidget(content);
+        m_layout->addWidget(contentScroll, 1, 1, 1, 1);
+    }
+    else
+    {
+        m_layout->addLayout(m_pageStack, 1, 1, 1, 1);
+    }
     m_layout->setColumnStretch(1, 4);
     m_layout->setContentsMargins(0, 0, 0, 6);
     setLayout(m_layout);
@@ -254,6 +279,10 @@ void PageContainer::showPage(int row)
 
 void PageContainer::help()
 {
+    if (BuildConfig.HELP_URL.isEmpty())
+    {
+        return;
+    }
     if (m_currentPage)
     {
         QString pageId = m_currentPage->helpPage();

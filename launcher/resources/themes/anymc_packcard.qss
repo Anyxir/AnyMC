@@ -8,7 +8,7 @@
 #packCardTitle {
     color: #ffffff;
     font-size: 12pt;
-    font-weight: bold;
+    font-weight: 900;
     background: transparent;
 }
 
@@ -28,7 +28,7 @@
     background-color: #14432a;
     border: 1px solid #1bd96a;
     color: #ffffff;
-    font-weight: bold;
+    font-weight: 900;
     padding: 8px 18px;
 }
 

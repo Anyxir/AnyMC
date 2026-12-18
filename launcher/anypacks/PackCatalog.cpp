@@ -2,6 +2,8 @@
  *
  * Le catalogue est recupere a chaque demande (pas de valeur codee en dur) et
  * valide champ par champ. Tout ecart est signale, jamais devine.
+ * Deux types de paquets sont acceptes : mods-only (mods seuls) et instance
+ * (instance Minecraft complete).
  */
 #include "PackCatalog.h"
 
@@ -58,6 +60,11 @@ QVector<AnyMCPack> parseCatalog(const QByteArray& data, QString& error)
         pack.loader = obj["loader"].toString();
         pack.loaderVersion = obj["loaderVersion"].toString();  // peut etre absent
         pack.packageType = obj["packageType"].toString();
+        // minecraftDir est optionnel : absent = .minecraft, la convention PolyMC.
+        if (obj.contains("minecraftDir") && !obj["minecraftDir"].toString().isEmpty())
+        {
+            pack.minecraftDir = obj["minecraftDir"].toString();
+        }
         pack.version = obj["version"].toString();
         pack.fileName = obj["fileName"].toString();
         pack.downloadUrl = obj["downloadUrl"].toString();
@@ -88,6 +95,12 @@ QVector<AnyMCPack> parseCatalog(const QByteArray& data, QString& error)
             error = QString("Catalogue AnyMC : loader '%1' non pris en charge pour '%2'.").arg(pack.loader, pack.id);
             return {};
         }
+        if (!isSupportedPackageType(pack.packageType))
+        {
+            error = QString("Catalogue AnyMC : type de paquet '%1' inconnu pour '%2' (attendu : mods-only ou instance).")
+                        .arg(pack.packageType, pack.id);
+            return {};
+        }
         packs.append(pack);
     }
 
@@ -102,6 +115,11 @@ QVector<AnyMCPack> parseCatalog(const QByteArray& data, QString& error)
 bool isSupportedLoader(const QString& loader)
 {
     return loader.compare("fabric", Qt::CaseInsensitive) == 0;
+}
+
+bool isSupportedPackageType(const QString& packageType)
+{
+    return packageType.compare("mods-only", Qt::CaseInsensitive) == 0 || packageType.compare("instance", Qt::CaseInsensitive) == 0;
 }
 
 bool isSafeUrl(const QString& url)

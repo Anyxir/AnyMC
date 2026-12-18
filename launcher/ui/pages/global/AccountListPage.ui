@@ -65,17 +65,17 @@
   </widget>
   <action name="actionAddAuthlibInjector">
    <property name="text">
-    <string>Add Authlib-&amp;Injector</string>
+    <string>Ajouter un compte &amp;Authlib-Injector</string>
    </property>
   </action>
   <action name="actionRemove">
    <property name="text">
-    <string>Remo&amp;ve</string>
+    <string>Retirer</string>
    </property>
   </action>
   <action name="actionSetDefault">
    <property name="text">
-    <string>&amp;Set Default</string>
+    <string>&amp;Définir par défaut</string>
    </property>
   </action>
   <action name="actionNoDefault">
@@ -83,38 +83,38 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>&amp;No Default</string>
+    <string>&amp;Aucun par défaut</string>
    </property>
   </action>
   <action name="actionUploadSkin">
    <property name="text">
-    <string>&amp;Upload Skin</string>
+    <string>&amp;Envoyer le skin</string>
    </property>
   </action>
   <action name="actionDeleteSkin">
    <property name="text">
-    <string>&amp;Delete Skin</string>
+    <string>&amp;Supprimer le skin</string>
    </property>
    <property name="toolTip">
-    <string>Delete the currently active skin and go back to the default one</string>
+    <string>Supprimer le skin actif et revenir à celui par défaut</string>
    </property>
   </action>
   <action name="actionAddMicrosoft">
    <property name="text">
-    <string>&amp;Add Microsoft</string>
+    <string>&amp;Ajouter Microsoft</string>
    </property>
   </action>
   <action name="actionAddOffline">
    <property name="text">
-    <string>Add &amp;Offline</string>
+    <string>Ajouter un compte &amp;hors ligne</string>
    </property>
   </action>
   <action name="actionRefresh">
    <property name="text">
-    <string>&amp;Refresh</string>
+    <string>&amp;Actualiser</string>
    </property>
    <property name="toolTip">
-    <string>Refresh the account tokens</string>
+    <string>Actualiser les jetons des comptes</string>
    </property>
   </action>
  </widget>

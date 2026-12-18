@@ -47,6 +47,7 @@
 
 #include "settings/SettingsObject.h"
 #include "Application.h"
+#include "ui/pages/global/SettingsGroupReset.h"
 #include "minecraft/AssetsUtils.h"
 #include "modplatform/modrinth/ModrinthSource.h"
 #include "net/PasteUpload.h"
@@ -128,6 +129,25 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
     }
 
     loadSettings();
+    SettingsGroupReset::attach(
+        this,
+        { { QStringLiteral("groupBox_paste"),
+            { QStringLiteral("PastebinType"),
+              QStringLiteral("PastebinCustomAPIBase") } },
+          { QStringLiteral("groupBox_meta"),
+            { QStringLiteral("MetaURLOverride") } },
+          { QStringLiteral("groupBox_msa"),
+            { QStringLiteral("MSAClientIDOverride") } },
+          { QStringLiteral("groupBox_flame"),
+            { QStringLiteral("FlameKeyOverride") } },
+          { QStringLiteral("groupBox_modrinth"),
+            { QStringLiteral("ModrinthToken") } },
+          { QStringLiteral("groupBox_ua"),
+            { QStringLiteral("UserAgentOverride") } } },
+        [this] {
+            loadSettings();
+            resetBaseURLNote();
+        });
 
     resetBaseURLNote();
     connect(ui->pasteTypeComboBox, currentIndexChangedSignal, this,
@@ -260,7 +280,7 @@ void APIPage::refreshModrinthSources()
         auto* item = new QTreeWidgetItem(
             ui->modrinthSourcesTree,
             {source.displayName(), source.api_url, source.website_url,
-             source.token.isEmpty() ? QString() : tr("Set")});
+             source.token.isEmpty() ? QString() : tr("Défini")});
         item->setIcon(SourceNameColumn, Modrinth::sourceIcon(source));
     }
     for (int i = 0; i < ui->modrinthSourcesTree->columnCount(); i++)

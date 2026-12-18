@@ -65,9 +65,9 @@ AccountListPage::AccountListPage(QWidget* parent)
 {
     ui->setupUi(this);
     ui->listView->setEmptyString(
-        tr("Welcome!\n"
-           "If you're new here, you can click the \"Add\" button to add your "
-           "Mojang or Minecraft account."));
+        tr("Bienvenue !\n"
+           "Si vous êtes nouveau ici, cliquez sur le bouton « Ajouter » pour "
+           "ajouter votre compte Mojang ou Minecraft."));
     ui->listView->setEmptyMode(VersionListView::String);
     ui->listView->setContextMenuPolicy(Qt::CustomContextMenu);
 
@@ -111,7 +111,7 @@ AccountListPage::AccountListPage(QWidget* parent)
     {
         ui->actionAddMicrosoft->setVisible(false);
         ui->actionAddMicrosoft->setToolTip(
-            tr("No Microsoft Authentication client ID was set."));
+            tr("Aucun identifiant client d'authentification Microsoft n'est défini."));
     }
 }
 
@@ -127,7 +127,7 @@ void AccountListPage::retranslate()
 
 void AccountListPage::ShowContextMenu(const QPoint& pos)
 {
-    auto menu = ui->toolBar->createContextMenu(this, tr("Context menu"));
+    auto menu = ui->toolBar->createContextMenu(this, tr("Menu contextuel"));
     menu->exec(ui->listView->mapToGlobal(pos));
     delete menu;
 }
@@ -159,18 +159,18 @@ void AccountListPage::on_actionAddAuthlibInjector_triggered()
     {
         QMessageBox::warning(
             this, tr("Error"),
-            tr("You must add a Microsoft account that owns Minecraft before "
-               "you can add an Authlib Injector account."
+            tr("Vous devez ajouter un compte Microsoft possédant Minecraft "
+               "avant de pouvoir ajouter un compte Authlib Injector."
                "<br><br>"
-               "If you have lost your account you can contact Microsoft for "
-               "support."));
+               "Si vous avez perdu votre compte, vous pouvez contacter le "
+               "support de Microsoft."));
         return;
     }
 
     MinecraftAccountPtr account = LoginDialog::newAccount(
         this,
-        tr("Please enter the AuthlibInjector base URL, and enter your account "
-           "email and password to add your account."),
+        tr("Veuillez saisir l'URL de base d'AuthlibInjector, puis l'adresse "
+           "e-mail et le mot de passe de votre compte pour l'ajouter."),
         AccountType::AuthlibInjector);
 
     if (account)
@@ -189,19 +189,19 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
     if (BuildConfig.BUILD_PLATFORM == "osx64")
     {
         CustomMessageBox::selectable(
-            this, tr("Microsoft Accounts not available"),
+            this, tr("Comptes Microsoft indisponibles"),
             //: %1 refers to the launcher itself
-            tr("Microsoft accounts are only usable on macOS 10.13 or newer, "
-               "with fully updated %1.\n\n"
-               "Please update both your operating system and %1.")
+            tr("Les comptes Microsoft ne sont utilisables que sous macOS 10.13 "
+               "ou plus récent, avec %1 entièrement à jour.\n\n"
+               "Veuillez mettre à jour votre système d'exploitation et %1.")
                 .arg(BuildConfig.LAUNCHER_NAME),
             QMessageBox::Warning)
             ->exec();
         return;
     }
     MinecraftAccountPtr account = MSALoginDialog::newAccount(
-        this, tr("Please enter your Mojang account email and password to add "
-                 "your account."));
+        this, tr("Veuillez saisir l'adresse e-mail et le mot de passe de "
+                 "votre compte Mojang pour l'ajouter."));
 
     if (account)
     {
@@ -219,17 +219,18 @@ void AccountListPage::on_actionAddOffline_triggered()
     {
         QMessageBox::warning(
             this, tr("Error"),
-            tr("You must add a Microsoft account that owns Minecraft before "
-               "you can add an offline account."
+            tr("Vous devez ajouter un compte Microsoft possédant Minecraft "
+               "avant de pouvoir ajouter un compte hors ligne."
                "<br><br>"
-               "If you have lost your account you can contact Microsoft for "
-               "support."));
+               "Si vous avez perdu votre compte, vous pouvez contacter le "
+               "support de Microsoft."));
         return;
     }
 
     MinecraftAccountPtr account = OfflineLoginDialog::newAccount(
         this,
-        tr("Please enter your desired username to add your offline account."));
+        tr("Veuillez saisir le nom d'utilisateur souhaité pour ajouter votre "
+           "compte hors ligne."));
 
     if (account)
     {
@@ -350,7 +351,7 @@ void AccountListPage::on_actionDeleteSkin_triggered()
     if (prog.execWithTask((Task*)deleteSkinTask.get()) != QDialog::Accepted)
     {
         CustomMessageBox::selectable(this, tr("Skin Delete"),
-                                     tr("Failed to delete current skin!"),
+                                     tr("Échec de la suppression du skin actuel !"),
                                      QMessageBox::Warning)
             ->exec();
         return;

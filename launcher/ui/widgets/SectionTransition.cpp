@@ -1,7 +1,17 @@
 #include "SectionTransition.h"
 
+#include "../themes/AnyMCStyle.h"
+
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
+
+namespace
+{
+// Glissement horizontal d'entree (spec 4.1 : fade + glissement 10 px).
+constexpr int kSlidePx = 10;
+// Duree (spec 2.7 : 260 ms outCubic pour les transitions de navigation).
+constexpr int kDurationMs = 260;
+}  // namespace
 
 SectionTransition::SectionTransition(QWidget* parent) : QStackedWidget(parent)
 {
@@ -14,6 +24,10 @@ void SectionTransition::switchTo(int index)
         return;
     }
 
+    // Une animation deja en cours ne doit pas survivre a un nouveau choix :
+    // on la termine d un coup pour repartir d un etat propre.
+    finishRunningAnimation();
+
     auto* previous = currentWidget();
     setCurrentIndex(index);
     auto* next = currentWidget();
@@ -22,24 +36,73 @@ void SectionTransition::switchTo(int index)
         return;
     }
 
+    // Reduced-motion : changement immediat, aucune animation (spec 2.7).
+    if (!AnyMCStyle::animationsEnabled())
+    {
+        return;
+    }
+
+    // Fondu + glissement discret sur la page entrante uniquement : la page
+    // sortante est deja masquee par QStackedWidget. Animer "pos" est sans
+    // risque ici (QStackedLayout ne repositionne que sur resize ou changement
+    // d index, et on remet la position d origine en fin d animation).
+    m_origin = next->pos();
+    m_animated = next;
     auto* effect = new QGraphicsOpacityEffect(next);
+    effect->setOpacity(0.0);
     next->setGraphicsEffect(effect);
 
-    auto* animation = new QPropertyAnimation(effect, "opacity", this);
-    animation->setDuration(160);
-    animation->setStartValue(0.0);
-    animation->setEndValue(1.0);
-    animation->setEasingCurve(QEasingCurve::OutCubic);
-    connect(animation, &QPropertyAnimation::finished, this, [next]() {
-        next->setGraphicsEffect(nullptr);
-    });
-    animation->start(QPropertyAnimation::DeleteWhenStopped);
+    m_fade = new QPropertyAnimation(effect, "opacity", this);
+    m_fade->setDuration(kDurationMs);
+    m_fade->setStartValue(0.0);
+    m_fade->setEndValue(1.0);
 
-    // Le contenu entre par le bas : leger glissement.
-    auto* geometryAnimation = new QPropertyAnimation(next, "pos", this);
-    geometryAnimation->setDuration(160);
-    geometryAnimation->setStartValue(QPoint(next->x(), next->y() + 12));
-    geometryAnimation->setEndValue(QPoint(next->x(), next->y()));
-    geometryAnimation->setEasingCurve(QEasingCurve::OutCubic);
-    geometryAnimation->start(QPropertyAnimation::DeleteWhenStopped);
+    m_slide = new QPropertyAnimation(next, "pos", this);
+    m_slide->setDuration(kDurationMs);
+    m_slide->setStartValue(m_origin + QPoint(kSlidePx, 0));
+    m_slide->setEndValue(m_origin);
+
+    // Meme courbe pour les deux canaux : outCubic (spec 2.7).
+    m_fade->setEasingCurve(QEasingCurve::OutCubic);
+    m_slide->setEasingCurve(QEasingCurve::OutCubic);
+
+    connect(m_fade, &QPropertyAnimation::finished, this, [this, next]() {
+        // Retirer l effet d opacite : il resterait actif sur la page et
+        // couterait un rendu par frame sans benefice.
+        if (next)
+        {
+            next->setGraphicsEffect(nullptr);
+        }
+        if (m_animated == next)
+        {
+            m_animated = nullptr;
+        }
+        m_fade = nullptr;
+        m_slide = nullptr;
+    });
+
+    m_fade->start(QPropertyAnimation::DeleteWhenStopped);
+    m_slide->start(QPropertyAnimation::DeleteWhenStopped);
+}
+
+void SectionTransition::finishRunningAnimation()
+{
+    // stop() ne provoque pas finished() : le nettoyage (effet d opacite,
+    // pointeurs) est fait ici, puis les animations sont detruites par
+    // DeleteWhenStopped.
+    if (m_animated)
+    {
+        m_animated->setGraphicsEffect(nullptr);
+        m_animated = nullptr;
+    }
+    if (m_fade)
+    {
+        m_fade->stop();
+        m_fade = nullptr;
+    }
+    if (m_slide)
+    {
+        m_slide->stop();
+        m_slide = nullptr;
+    }
 }

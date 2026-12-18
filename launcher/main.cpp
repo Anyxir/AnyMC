@@ -35,6 +35,8 @@
 
 #include "Application.h"
 
+#include "ui/DialogAnimator.h"
+
 #include <QGuiApplication>
 
 // #define BREAK_INFINITE_LOOP
@@ -76,22 +78,30 @@ int main(int argc, char* argv[])
     // initialize Qt
     Application app(argc, argv);
 
-    // AnyMC : police unique et moderne, embarque dans l'application.
+    // AnyMC : apparition animee des dialogues (spec 5.8) — filtre global
+    // installe des la creation de l application, avant tout QDialog.
+    {
+        static DialogAnimator dialogAnimator;
+        qApp->installEventFilter(&dialogAnimator);
+    }
+
+    // AnyMC : police unique et moderne (Outfit variable : Regular, Semibold
+    // 600, Black 900), embarquee dans l'application.
     // Doit etre fait apres la creation de QApplication.
     Q_INIT_RESOURCE(fonts);
-    if (QFontDatabase::addApplicationFont(":/fonts/Inter-Regular.ttf") < 0
-        || QFontDatabase::addApplicationFont(":/fonts/Inter-Medium.ttf") < 0
-        || QFontDatabase::addApplicationFont(":/fonts/Inter-SemiBold.ttf") < 0
-        || QFontDatabase::addApplicationFont(":/fonts/Inter-Bold.ttf") < 0)
+    if (QFontDatabase::addApplicationFont(":/fonts/Outfit-VariableFont_wght.ttf") < 0)
     {
-        qWarning("AnyMC: police Inter introuvable, police systeme utilisee.");
+        qWarning("AnyMC: police Outfit introuvable, police systeme utilisee.");
     }
     else
     {
-        QFont appFont("Inter");
+        QFont appFont("Outfit");
         appFont.setPixelSize(13);
         app.setFont(appFont);
-        app.setStyleSheet(QStringLiteral("QWidget { font-family: \"Inter\"; }"));
+        // PAS de setStyleSheet ici : elle ecraserait la feuille du design
+        // system (anymc_theme.qss + anymc_controls.qss) appliquee par le
+        // thème. La famille est deja portee par anymc_theme.qss (§2.6) et
+        // par setFont ci-dessus.
     }
 
 #ifdef __APPLE__

@@ -40,6 +40,7 @@
 #include <QTabBar>
 
 #include "settings/SettingsObject.h"
+#include "ui/pages/global/SettingsGroupReset.h"
 
 CustomCommandsPage::CustomCommandsPage(QWidget* parent) : QWidget(parent)
 {
@@ -51,10 +52,17 @@ CustomCommandsPage::CustomCommandsPage(QWidget* parent) : QWidget(parent)
     tabWidget->setObjectName(QStringLiteral("tabWidget"));
     commands = new CustomCommands(this);
     commands->setContentsMargins(6, 6, 6, 6);
-    tabWidget->addTab(commands, "Foo");
+    tabWidget->addTab(commands, "Commandes");
     tabWidget->tabBar()->hide();
     verticalLayout->addWidget(tabWidget);
     loadSettings();
+    SettingsGroupReset::attach(
+        this,
+        { { QStringLiteral("customCommandsGroupBox"),
+            { QStringLiteral("PreLaunchCommand"),
+              QStringLiteral("WrapperCommand"),
+              QStringLiteral("PostExitCommand") } } },
+        [this] { loadSettings(); });
 }
 
 CustomCommandsPage::~CustomCommandsPage()

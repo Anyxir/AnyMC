@@ -35,6 +35,7 @@
 
 #include "InstanceWindow.h"
 #include "Application.h"
+#include "BuildConfig.h"
 
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -87,6 +88,9 @@ InstanceWindow::InstanceWindow(InstancePtr instance, QWidget* parent)
         horizontalLayout->addWidget(btnHelp);
         connect(btnHelp, &QPushButton::clicked, m_container,
                 &PageContainer::help);
+        // Lien d aide mort (polymc.org) retire : bouton masque tant que
+        // aucune URL aide n est configuree (decisions du proprietaire).
+        btnHelp->setVisible(!BuildConfig.HELP_URL.isEmpty());
 
         auto spacer = new QSpacerItem(40, 20, QSizePolicy::Expanding,
                                       QSizePolicy::Minimum);

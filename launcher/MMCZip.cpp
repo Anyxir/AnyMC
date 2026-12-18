@@ -49,6 +49,10 @@
 #include <QFile>
 #include <QFileDevice>
 #include <QIODevice>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QThread>
 #include <deque>
 
 // ours
@@ -356,10 +360,29 @@ std::optional<QStringList> MMCZip::extractSubDir(QuaZip* zip,
         return std::nullopt;
     }
 
+    // Certains outils Windows ecrivent des separateurs antislash : Qt ne les
+    // comprend pas comme separateurs de chemin, ce qui fait echouer
+    // l extraction de toute l entree.
+    const QString normalizedSubdir = QString(subdir).replace(QLatin1Char('\\'), QLatin1Char('/'));
+
+    // Extraction sur des centaines d entrees : sans cession periodique du
+    // thread GUI la fenetre reste gelee pendant toute l archive. On cede
+    // seulement depuis le thread principal (l extraction peut aussi tourner
+    // dans un pool de threads, ou processEvents n aurait aucun sens).
+    QElapsedTimer yieldTimer;
+    yieldTimer.start();
+
     do
     {
+        if (yieldTimer.elapsed() >= 50 && QCoreApplication::instance()
+            && QThread::currentThread() == QCoreApplication::instance()->thread())
+        {
+            QCoreApplication::processEvents(QEventLoop::AllEvents);
+            yieldTimer.restart();
+        }
         QString name = zip->getCurrentFileName();
-        if (!QDir::cleanPath(name).startsWith(subdir))
+        name.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        if (!QDir::cleanPath(name).startsWith(normalizedSubdir))
         {
             continue;
         }
@@ -372,7 +395,7 @@ std::optional<QStringList> MMCZip::extractSubDir(QuaZip* zip,
             continue;
         }
 
-        name.remove(0, subdir.size());
+        name.remove(0, normalizedSubdir.size());
         auto original_name = name;
 
         // The checks above run on the full entry name, so make sure the path we
@@ -395,6 +418,16 @@ std::optional<QStringList> MMCZip::extractSubDir(QuaZip* zip,
         {
             qDebug() << "extractSubDir: Skipping symbolic link"
                      << original_name;
+            continue;
+        }
+
+        // Une entree de dossier (nom terminant par /) n est pas un fichier :
+        // on cree le dossier et on passe. L essayer comme fichier fait
+        // echouer toute l extraction.
+        if (name.endsWith(QLatin1Char('/')))
+        {
+            FS::ensureFolderPathExists(FS::PathCombine(target, name));
+            extracted.append(FS::PathCombine(target, name));
             continue;
         }
 

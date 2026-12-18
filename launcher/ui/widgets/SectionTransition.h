@@ -15,5 +15,12 @@ public:
     void switchTo(int index);
 
 private:
+    /*! Termine proprement une animation en cours (nouveau choix pendant). */
+    void finishRunningAnimation();
+
     int m_pendingIndex = -1;
+    QPoint m_origin;
+    class QWidget* m_animated = nullptr;
+    class QPropertyAnimation* m_fade = nullptr;
+    class QPropertyAnimation* m_slide = nullptr;
 };

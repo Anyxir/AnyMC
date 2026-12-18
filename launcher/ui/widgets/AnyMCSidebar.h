@@ -21,12 +21,14 @@ public:
         Home,
         Instances,
         Discover,
-        Downloads,
         Accounts,
         Settings
     };
 
     void setCurrentSection(Section section);
+
+    /*! Branche l indicateur de taches (popover des tasks en cours). */
+    void setTaskModel(class TaskFeedbackModel* model);
 
 signals:
     void sectionSelected(AnyMCSidebar::Section section);
@@ -34,9 +36,12 @@ signals:
 private:
     void addEntry(Section section, const char* text, const QString& iconName);
 
+    /*! Deploie la pastille de selection sur la section courante. */
+    void updateIndicator(bool animate);
+
     QVBoxLayout* m_entries = nullptr;
     QLabel* m_logo = nullptr;
     QLabel* m_version = nullptr;
     QList<QAbstractButton*> m_buttons;
-    Section m_current = Instances;
+    QWidget* m_indicator = nullptr;Section m_current = Instances;
 };

@@ -15,6 +15,8 @@
 
 #include "PageDialog.h"
 
+#include "BuildConfig.h"
+
 #include <QDialogButtonBox>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -52,6 +54,9 @@ PageDialog::PageDialog(BasePageProvider* pageProvider, QString defaultId,
             this, &PageDialog::close);
     connect(buttons->button(QDialogButtonBox::Help), &QPushButton::clicked,
             m_container, &PageContainer::help);
+    // Lien d aide mort retire : bouton masque sans URL d aide configurée.
+    buttons->button(QDialogButtonBox::Help)
+        ->setVisible(!BuildConfig.HELP_URL.isEmpty());
 
     restoreGeometry(QByteArray::fromBase64(
         APPLICATION->settings()->get("PagedGeometry").toByteArray()));

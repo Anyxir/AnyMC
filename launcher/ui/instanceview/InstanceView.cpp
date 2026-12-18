@@ -36,16 +36,21 @@
 #include "InstanceView.h"
 
 #include "InstanceList.h"
+#include "InstanceDelegate.h"
 
 #include <QPainter>
 #include <QApplication>
 #include <QtMath>
+#include <QCursor>
 #include <QMouseEvent>
 #include <QListView>
 #include <QPersistentModelIndex>
 #include <QDrag>
 #include <QMimeData>
 #include <QCache>
+#include <QVariantAnimation>
+
+#include "../themes/AnyMCStyle.h"
 #include <QScrollBar>
 #include <QAccessible>
 #include <QDropEvent>
@@ -298,6 +303,11 @@ QString InstanceView::groupNameAt(const QPoint& point)
 
 int InstanceView::calculateItemsPerRow() const
 {
+    // Mode liste : une instance par ligne, pleine largeur.
+    if (m_viewMode == InstanceViewMode::List)
+    {
+        return 1;
+    }
     // Always at least one, a view narrower than a single item would otherwise
     // get zero items per row
     return qMax(
@@ -311,7 +321,31 @@ int InstanceView::contentWidth() const
 
 int InstanceView::itemWidth() const
 {
+    if (m_viewMode == InstanceViewMode::List)
+    {
+        // Ligne pleine largeur (marge droite et gauche = espacement).
+        return qMax(1, contentWidth() - m_spacing * 2);
+    }
     return m_itemWidth;
+}
+
+void InstanceView::setViewMode(InstanceViewMode mode)
+{
+    if (m_viewMode == mode)
+    {
+        return;
+    }
+    m_viewMode = mode;
+    // Le delegate peint selon le meme mode : on lui branche la bascule.
+    if (auto* delegate = qobject_cast<ListViewDelegate*>(itemDelegate()))
+    {
+        delegate->setViewMode(mode);
+    }
+    m_hoveredIndex = QModelIndex();
+    m_currentCursorColumn = -1;
+    m_currentItemsPerRow = calculateItemsPerRow();
+    updateGeometries();
+    viewport()->update();
 }
 
 void InstanceView::mousePressEvent(QMouseEvent* event)
@@ -371,6 +405,12 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
     QPoint topLeft;
     QPoint visualPos = event->pos();
     QPoint geometryPos = event->pos() + offset();
+
+    // Survol : alimente l etat MouseOver du delegate (action « Jouer »).
+    if (state() == NoState && event->buttons() == Qt::NoButton)
+    {
+        updateHover(indexAt(visualPos));
+    }
 
     if (state() == ExpandingState || state() == CollapsingState)
     {
@@ -478,6 +518,31 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
             emit clicked(index);
         }
 
+        // Actions peintes : « Jouer » au survol d une carte (grille) et menu
+        // ... en fin de ligne (liste).
+        if (event->button() == Qt::LeftButton && index.isValid())
+        {
+            if (auto* delegate =
+                    qobject_cast<ListViewDelegate*>(itemDelegate()))
+            {
+                QStyleOptionViewItem itemOption;
+                initViewItemOption(&itemOption);
+                itemOption.rect = visualRect(index);
+                itemOption.state |= QStyle::State_MouseOver;
+                switch (delegate->actionAt(itemOption, index, visualPos))
+                {
+                    case ListViewDelegate::ItemAction::Play:
+                        emit activated(index);
+                        return;
+                    case ListViewDelegate::ItemAction::Menu:
+                        emit customContextMenuRequested(visualPos);
+                        return;
+                    case ListViewDelegate::ItemAction::None:
+                        break;
+                }
+            }
+        }
+
         QStyleOptionViewItem option;
         initViewItemOption(&option);
 
@@ -573,6 +638,14 @@ void InstanceView::paintEvent(QPaintEvent* /*event*/)
         }
         option.state |= (index == currentIndex()) ? QStyle::State_HasFocus
                                                   : QStyle::State_None;
+        if (index == m_hoveredIndex)
+        {
+            option.state |= QStyle::State_MouseOver;
+        }
+        else
+        {
+            option.state &= ~QStyle::State_MouseOver;
+        }
         if (!(flags & Qt::ItemIsEnabled))
         {
             option.state &= ~QStyle::State_Enabled;
@@ -625,6 +698,96 @@ void InstanceView::resizeEvent(QResizeEvent* /*event*/)
     {
         updateScrollbar();
     }
+}
+
+void InstanceView::updateHover(const QModelIndex& hovered)
+{
+    if (hovered == m_hoveredIndex)
+    {
+        return;
+    }
+    constexpr int kFadeMs = 120;  // motion-fast (spec 2.7)
+    const QModelIndex previous = m_hoveredIndex;
+    const QModelIndex abandoned = m_fadeFrom;
+    m_hoveredIndex = hovered;
+    m_fadeFrom = previous;
+
+    // Reduced-motion (spec 2.7) : etat immediat, aucune animation.
+    if (!AnyMCStyle::animationsEnabled())
+    {
+        m_hoverFade = 1.0;
+        m_fadeFrom = QModelIndex();
+    }
+    else
+    {
+        if (m_hoverAnim &&
+            m_hoverAnim->state() == QAbstractAnimation::Running)
+        {
+            m_hoverAnim->stop();
+        }
+        if (!m_hoverAnim)
+        {
+            m_hoverAnim = new QVariantAnimation(this);
+            m_hoverAnim->setDuration(kFadeMs);
+            m_hoverAnim->setEasingCurve(QEasingCurve::OutCubic);
+            connect(m_hoverAnim, &QVariantAnimation::valueChanged, this,
+                    [this](const QVariant& value) {
+                        m_hoverFade = value.toReal();
+                        if (m_fadeFrom.isValid())
+                        {
+                            viewport()->update(visualRect(m_fadeFrom));
+                        }
+                        if (m_hoveredIndex.isValid())
+                        {
+                            viewport()->update(visualRect(m_hoveredIndex));
+                        }
+                    });
+        }
+        m_hoverFade = 0.0;
+        m_hoverAnim->setStartValue(0.0);
+        m_hoverAnim->setEndValue(1.0);
+        m_hoverAnim->start();
+    }
+
+    if (previous.isValid())
+    {
+        viewport()->update(visualRect(previous));
+    }
+    if (hovered.isValid())
+    {
+        viewport()->update(visualRect(hovered));
+    }
+    // Survole rapide (A->B->C) : la carte A n est plus survolee ni en cours
+    // de sortie, mais n a jamais ete repeinte -> son etat hover restait fige
+    // (bordure verte / croix). On la remet a zero.
+    if (abandoned.isValid() && abandoned != previous && abandoned != hovered)
+    {
+        viewport()->update(visualRect(abandoned));
+    }
+}
+
+qreal InstanceView::hoverFade(const QModelIndex& index) const
+{
+    if (!index.isValid())
+    {
+        return 0.0;
+    }
+    if (index == m_hoveredIndex)
+    {
+        return m_hoverFade;
+    }
+    if (index == m_fadeFrom)
+    {
+        // Carte que le pointeur vient de quitter : sort en miroir.
+        return 1.0 - m_hoverFade;
+    }
+    return 0.0;
+}
+
+void InstanceView::leaveEvent(QEvent* event)
+{
+    updateHover(QModelIndex());
+    QAbstractItemView::leaveEvent(event);
 }
 
 void InstanceView::dragEnterEvent(QDragEnterEvent* event)
@@ -782,7 +945,11 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
     out.setTop(cat->verticalPosition() + cat->headerHeight() + 5 +
                cat->rowTopOf(index));
     out.setLeft(m_spacing + x * (itemWidth() + m_spacing));
-    out.setSize(itemDelegate()->sizeHint(option, index));
+    // Le delegate rend une taille fixe (carte) : la largeur utile vient de la
+    // vue, notamment en mode liste ou la ligne occupe toute la largeur.
+    QSize itemSize = itemDelegate()->sizeHint(option, index);
+    itemSize.setWidth(itemWidth());
+    out.setSize(itemSize);
     geometryCache.insert(row, new QRect(out));
     return out;
 }
@@ -1048,6 +1215,11 @@ void InstanceView::scrollContentsBy(int dx, int dy)
 {
     scrollDirtyRegion(dx, dy);
     viewport()->scroll(dx, dy);
+    // Le survol doit suivre le contenu qui passe sous le curseur.
+    if (viewport()->underMouse() && QApplication::mouseButtons() == Qt::NoButton)
+    {
+        updateHover(indexAt(viewport()->mapFromGlobal(QCursor::pos())));
+    }
 }
 
 void InstanceView::scrollTo(const QModelIndex& index, ScrollHint hint)

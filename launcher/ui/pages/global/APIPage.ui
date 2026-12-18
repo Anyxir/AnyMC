@@ -75,7 +75,7 @@
           <item>
            <widget class="QLabel" name="baseURLNote">
             <property name="text">
-             <string>Note: you probably want to change or clear the Base URL after changing the paste service type.</string>
+             <string>Remarque : vous voudrez probablement modifier ou effacer l'URL de base après avoir changé le type de service de partage.</string>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
@@ -94,7 +94,7 @@
           <item>
            <widget class="QLabel" name="label_5">
             <property name="text">
-             <string>You can set this to a third-party metadata server to use patched libraries or other hacks.</string>
+             <string>Vous pouvez définir un serveur de métadonnées tiers pour utiliser des bibliothèques patchées ou d'autres modifications.</string>
             </property>
             <property name="textFormat">
              <enum>Qt::RichText</enum>
@@ -187,7 +187,7 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
          </column>
          <column>
           <property name="text">
-           <string>Token</string>
+           <string>Jeton</string>
           </property>
          </column>
         </widget>
@@ -197,21 +197,21 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
          <item>
           <widget class="QPushButton" name="addModrinthSourceButton">
            <property name="text">
-            <string>&amp;Add</string>
+            <string>&amp;Ajouter</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QPushButton" name="editModrinthSourceButton">
            <property name="text">
-            <string>&amp;Edit</string>
+            <string>&amp;Modifier</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QPushButton" name="removeModrinthSourceButton">
            <property name="text">
-            <string>&amp;Remove</string>
+            <string>Retirer</string>
            </property>
           </widget>
          </item>
@@ -234,7 +234,7 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
      </widget>
      <widget class="QWidget" name="tab_2">
       <attribute name="title">
-       <string>API Keys</string>
+       <string>Clés d'API</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_8">
        <item>
@@ -246,7 +246,7 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
           <item>
            <widget class="QLabel" name="label_3">
             <property name="text">
-             <string>Note: you probably don't need to set this if logging in via Microsoft Authentication already works.</string>
+             <string>Remarque : vous n'avez probablement pas besoin de définir ceci si la connexion via Microsoft Authentication fonctionne déjà.</string>
             </property>
             <property name="textFormat">
              <enum>Qt::RichText</enum>
@@ -259,14 +259,14 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
           <item>
            <widget class="QLineEdit" name="msaClientID">
             <property name="placeholderText">
-             <string>(Default)</string>
+             <string>(par défaut)</string>
             </property>
            </widget>
           </item>
           <item>
            <widget class="QLabel" name="label_4">
             <property name="text">
-             <string>Enter a custom client ID for Microsoft Authentication here. </string>
+             <string>Saisissez ici un identifiant client personnalisé pour l'authentification Microsoft. </string>
             </property>
             <property name="textFormat">
              <enum>Qt::RichText</enum>
@@ -294,7 +294,7 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
           <item row="2" column="0">
            <widget class="QLabel" name="label_7">
             <property name="text">
-             <string>Enter a custom API Key for CurseForge here.</string>
+             <string>Saisissez ici une clé d'API CurseForge personnalisée.</string>
             </property>
             <property name="textFormat">
              <enum>Qt::RichText</enum>
@@ -313,14 +313,14 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
              <bool>true</bool>
             </property>
             <property name="placeholderText">
-             <string>(Default)</string>
+             <string>(par défaut)</string>
             </property>
            </widget>
           </item>
           <item row="1" column="1">
            <widget class="QPushButton" name="fetchKeyButton">
             <property name="text">
-             <string>Fetch Official Launcher's Key</string>
+             <string>Récupérer la clé du lanceur officiel</string>
             </property>
            </widget>
           </item>
@@ -333,7 +333,7 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
              </sizepolicy>
             </property>
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Note: you probably don't need to set this if CurseForge already works.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Using the Official Curseforge Launcher's key may break Curseforge's Terms of service, but should allow PolyMC to download all mods in a modpack without you needing to download any of them manually.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remarque : vous n'avez probablement pas besoin de définir ceci si CurseForge fonctionne déjà.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Utiliser la clé du lanceur officiel CurseForge peut enfreindre les conditions de service de CurseForge, mais devrait permettre de télécharger tous les mods d'un modpack sans les télécharger manuellement.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
@@ -352,7 +352,7 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
           <item>
            <widget class="QLabel" name="modrinthTokenLabel">
             <property name="text">
-             <string>A personal access token lets PolyMC show your private Modrinth projects, like drafts. It's only sent to Modrinth's API. Other Modrinth sources have their own token in the Modrinth Sources tab.</string>
+             <string>Un jeton d'accès personnel permet d'afficher vos projets Modrinth privés, comme les brouillons. Il n'est envoyé qu'à l'API Modrinth. Les autres sources Modrinth ont leur propre jeton dans l'onglet Sources Modrinth.</string>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
@@ -411,6 +411,9 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
            <widget class="QLabel" name="userAgentLabel">
             <property name="text">
              <string>Enter a custom User Agent here. The special string $LAUNCHER_VER will be replaced with the version of the launcher.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
             </property>
            </widget>
           </item>

@@ -25,4 +25,9 @@ QMessageBox* selectable(
     QMessageBox::Icon icon = QMessageBox::NoIcon,
     QMessageBox::StandardButtons buttons = QMessageBox::Ok,
     QMessageBox::StandardButton defaultButton = QMessageBox::NoButton);
-}
+
+// Confirmation destructive (spec 5.8) : bouton danger a gauche, libelle
+// explicite, Non = bouton par defaut (Entree et Echap annulent toujours).
+QMessageBox* destructive(QWidget* parent, const QString& title,
+                         const QString& text, const QString& confirmLabel);
+}  // namespace CustomMessageBox

@@ -1,29 +1,41 @@
-/* AnyMC Launcher — dark design system (v2).
+/* AnyMC Launcher — dark design system (v3).
  *
  * Tokens (documentation, le QSS Qt ne supporte pas les variables) :
  *   surface-0 #1a1a1a  fond de fenetre / dialogue
  *   surface-1 #1f1f1f  barres, menus, pieds
  *   surface-2 #222222  champs, listes, zones de saisie
- *   surface-3 #2a2a2a  onglets inactifs, etats desactives
- *   surface-4 #303030  boutons au repos
+ *   surface-3 #2a2a2a  onglets inactifs, etats desactives, skeleton
+ *   surface-4 #303030  boutons au repos, rail du toggle off
  *   hover-1   #3a3a3a  survol des boutons et boutons plats
  *   border-subtle #333333   bordures internes, separateurs
  *   border    #4a4a4a  bordure des controles
  *   border-strong #5a5a5a  bordure au survol
  *   text      #ffffff / secondaire #c8c8c8 / attenue #8a8a8a / desactive #6e6e6e
  *   accent    #1bd96a  selection, focus, progression, action primaire
- *   accent-soft #14432a fond des boutons primaires discrets
+ *   accent-soft #14432a fond des boutons primaires discrets, badge success
  *   on-accent #0d0d0d  texte sur fond accent
  *   danger    #e5484d / soft #3a1d1d / border #a33a3a
- * Rayons : 4px petits, 6px cartes et boutons, 8px conteneurs.
- * Applique globalement par ITheme::apply() via DarkTheme::appStyleSheet().
- * Les variantes (primary/ghost/danger, tailles sm/md/lg) sont posees en C++
- * par launcher/ui/themes/AnyMCStyle.h puis ciblees ici par [variant=...].
+ *   warning   #e8a33d  avertissements   info #4d9fff  messages informationnels
+ * Espacement (echelle 4 px) : 4 / 8 / 12 / 16 / 24 / 32.
+ * Rayons : 4px petits (badges), 6px boutons et champs, 8px conteneurs,
+ *   12px cartes principales.
+ * Mouvement : 120 ms hover/press, 180 ms etats/apparitions, 260 ms pages,
+ *   easing outCubic ; reduced-motion : QStyleHints::animationDuration()==0
+ *   coupe toute animation (spec 2.7).
+ * Typographie (spec 2.6, roles posees en objectName) :
+ *   sectionTitle 15pt bold · anymcSectionHeading 12pt 600 ·
+ *   anymcCardTitle 10.5pt 600 · anymcBody 9.5pt · anymcSecondary 9pt ·
+ *   anymcLabel 8.5pt 600 · anymcCaption 8pt · sectionSubtitle 10pt.
+ * Applique globalement par ITheme::apply() via DarkTheme::appStyleSheet(),
+ * qui concatene anymc_theme.qss + anymc_controls.qss.
+ * Les variantes (primary/ghost/danger, tailles sm/md/lg, badge, toggle)
+ * sont posees en C++ par launcher/ui/themes/AnyMCStyle.h puis ciblees ici
+ * par [variant=...] / objectName.
  */
 
 /* ---------- Base ---------- */
 QWidget {
-    font-family: "Inter", "Segoe UI", sans-serif;
+    font-family: "Outfit", "Segoe UI", sans-serif;
     color: #ffffff;
 }
 
@@ -36,7 +48,7 @@ QLabel {
 QLabel#sectionTitle {
     color: #ffffff;
     font-size: 15pt;
-    font-weight: bold;
+    font-weight: 900;
 }
 
 QLabel#sectionSubtitle {
@@ -55,11 +67,45 @@ QLabel#anymcMuted {
 
 QLabel#anymcAccent {
     color: #1bd96a;
-    font-weight: bold;
+    font-weight: 900;
 }
 
 QLabel#anymcDanger {
     color: #e5484d;
+}
+
+/* Roles supplementaires (spec 2.6) — posees via setObjectName (AnyMCStyle) */
+QLabel#anymcSectionHeading {
+    color: #ffffff;
+    font-size: 12pt;
+    font-weight: 600;
+}
+
+QLabel#anymcCardTitle {
+    color: #ffffff;
+    font-size: 10.5pt;
+    font-weight: 600;
+}
+
+QLabel#anymcBody {
+    color: #ffffff;
+    font-size: 9.5pt;
+}
+
+QLabel#anymcSecondary {
+    color: #c8c8c8;
+    font-size: 9pt;
+}
+
+QLabel#anymcLabel {
+    color: #c8c8c8;
+    font-size: 8.5pt;
+    font-weight: 600;
+}
+
+QLabel#anymcCaption {
+    color: #8a8a8a;
+    font-size: 8pt;
 }
 
 /* ---------- Fenetres et dialogues ---------- */
@@ -81,6 +127,20 @@ QWizard QWidget {
 
 QWizardPage {
     background-color: #1a1a1a;
+}
+
+/* Boites de message (spec 5.8) : largeur de lecture, boutons espaces,
+ * le bouton danger (pose en [variant=danger]) vit en bas a gauche. */
+QMessageBox {
+    background-color: #1a1a1a;
+}
+
+QMessageBox QLabel {
+    min-width: 300px;
+}
+
+QMessageBox QPushButton {
+    min-width: 84px;
 }
 
 /* ---------- Boutons ---------- */
@@ -126,7 +186,7 @@ QPushButton[variant="primary"] {
     background-color: #1bd96a;
     color: #0d0d0d;
     border: 1px solid #1bd96a;
-    font-weight: bold;
+    font-weight: 900;
 }
 
 QPushButton[variant="primary"]:hover {
@@ -441,7 +501,7 @@ QGroupBox::title {
     left: 10px;
     padding: 0 6px;
     color: #1bd96a;
-    font-weight: bold;
+    font-weight: 900;
 }
 
 /* ---------- Onglets ---------- */
@@ -510,6 +570,15 @@ QTableView:focus {
     border-color: #1bd96a;
 }
 
+/* Texte des items a l etat normal : le QSS ne declarait que :hover et
+ * :selected, la couleur venait donc de la palette (sombre sur fond sombre
+ * = illisible). Jeton de texte par defaut des listes. */
+QTreeView::item,
+QListView::item,
+QTableView::item {
+    color: #e8e8e8;
+}
+
 QTreeView::item:hover,
 QListView::item:hover,
 QTableView::item:hover {
@@ -521,6 +590,73 @@ QListView::item:selected,
 QTableView::item:selected {
     background-color: #1bd96a;
     color: #0d0d0d;
+}
+
+/* ---------- Panneau de navigation des réglages (spec 5.5) ----------
+ * Meme langage que la sidebar : fond surface, selection accent-soft +
+ * texte accent (jamais le bloc vert plein des listes generiques). */
+QListView#settingsNav {
+    background-color: #1f1f1f;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    outline: none;
+}
+
+QListView#settingsNav:focus {
+    border-color: #3a3a3a;
+}
+
+QListView#settingsNav::item {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin: 2px 4px;
+    color: #c8c8c8;
+}
+
+QListView#settingsNav::item:hover {
+    background-color: #2a2a2a;
+    color: #ffffff;
+}
+
+QListView#settingsNav::item:selected {
+    background-color: #14432a;
+    color: #1bd96a;
+}
+
+QLabel#settingsPageTitle {
+    color: #ffffff;
+    font-size: 12pt;
+    font-weight: 900;
+    background: transparent;
+}
+
+QLabel#settingsSectionSubtitle {
+    color: #8a8a8a;
+    font-size: 9pt;
+    font-weight: 900;
+    padding-top: 8px;
+    background: transparent;
+}
+
+QPushButton#groupResetButton {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: #8a8a8a;
+    font-size: 8pt;
+    padding: 2px 8px;
+}
+
+QPushButton#groupResetButton:hover {
+    color: #1bd96a;
+    background-color: #14432a;
+}
+
+QPushButton#groupResetButton:pressed {
+    color: #1bd96a;
+    background-color: #0f3320;
 }
 
 QListWidget::item,
@@ -802,6 +938,123 @@ QTextBrowser {
     color: #e8e8e8;
 }
 
+
+/* ---------- Carte de pack (page Decouvrir, spec 5.3) ---------- */
+#packCard {
+    background-color: #1f1f1f;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+}
+/* Survol anime par PackCard::paintEvent (spec 6 : 120 ms). */
+
+#packIcon {
+    background-color: #2a2a2a;
+    border-radius: 8px;
+}
+
+#packTitle {
+    color: #ffffff;
+    font-size: 12pt;
+    font-weight: 900;
+    background: transparent;
+}
+
+#packDesc {
+    color: #a8a8a8;
+    font-size: 9pt;
+    background: transparent;
+}
+
+#packMeta {
+    color: #8a8a8a;
+    font-size: 8pt;
+    background: transparent;
+}
+
+#packStatus[variant="neutral"] {
+    color: #a8a8a8;
+    font-size: 9pt;
+    background: transparent;
+}
+
+#packStatus[variant="danger"] {
+    color: #e5484d;
+    font-size: 9pt;
+    font-weight: 900;
+    background: transparent;
+}
+
+#packProgressRow {
+    background: transparent;
+}
+
+#packProgress {
+    background-color: #2a2a2a;
+    border: none;
+    border-radius: 4px;
+    min-height: 8px;
+    max-height: 8px;
+}
+
+#packProgress::chunk {
+    background-color: #1bd96a;
+    border-radius: 4px;
+}
+
+/* ---------- Carte de compte (page Comptes, spec 5.4) ---------- */
+#accountCard {
+    background-color: #1f1f1f;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+}
+/* Survol anime par AccountCard::paintEvent (spec 6 : 120 ms). */
+
+#accountAvatar {
+    background-color: #2a2a2a;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 13pt;
+    font-weight: 900;
+}
+
+/* Pastille initiale (pas de skin) : pastille accent, texte sombre. */
+#accountAvatar[initial="true"] {
+    background-color: #1bd96a;
+    color: #0b1f14;
+}
+
+#accountName {
+    color: #ffffff;
+    font-size: 12pt;
+    font-weight: 900;
+    background: transparent;
+}
+
+#accountStatus[variant="neutral"] {
+    color: #a8a8a8;
+    font-size: 9pt;
+    background: transparent;
+}
+
+#accountStatus[variant="success"] {
+    color: #1bd96a;
+    font-size: 9pt;
+    background: transparent;
+}
+
+#accountStatus[variant="info"] {
+    color: #4d9fff;
+    font-size: 9pt;
+    background: transparent;
+}
+
+#accountStatus[variant="danger"] {
+    color: #e5484d;
+    font-size: 9pt;
+    font-weight: 900;
+    background: transparent;
+}
+
 /* ---------- Cadres et separateurs ---------- */
 QFrame[frameShape="5"],
 QFrame[frameShape="6"] {
@@ -820,7 +1073,7 @@ QFrame#anymcCard {
     background-color: #14432a;
     border: 1px solid #1bd96a;
     color: #ffffff;
-    font-weight: bold;
+    font-weight: 900;
     padding: 5px 14px;
     border-radius: 6px;
 }
@@ -858,5 +1111,5 @@ QFrame#InfoFrame {
 #sectionTitle {
     color: #ffffff;
     font-size: 15pt;
-    font-weight: bold;
+    font-weight: 900;
 }

@@ -7,17 +7,12 @@
 #include "tasks/Task.h"
 #include "ui/widgets/ProgressWidget.h"
 
-#include <QFile>
-
 DownloadRow::DownloadRow(Task* task, QWidget* parent) : QWidget(parent), m_task(task)
 {
     setObjectName(QStringLiteral("downloadRow"));
     setAttribute(Qt::WA_StyledBackground, true);
-    QFile styleFile(":/themes/anymc_downloads.qss");
-    if (styleFile.open(QFile::ReadOnly | QFile::Text))
-    {
-        setStyleSheet(QString::fromUtf8(styleFile.readAll()));
-    }
+    // Le style vit dans anymc_controls.qss (feuille globale) depuis le
+    // Jalon 2 : plus de feuille propre par ligne.
 
     auto root = new QVBoxLayout(this);
     root->setContentsMargins(12, 10, 12, 10);

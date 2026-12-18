@@ -33,9 +33,16 @@ void ProjectItemDelegate::paint(QPainter* painter,
         painter->fillRect(rect, opt.palette.highlight());
         painter->setPen(opt.palette.highlightedText().color());
     }
-    else if (opt.state & QStyle::State_MouseOver)
+    else
     {
-        painter->fillRect(rect, opt.palette.window());
+        if (opt.state & QStyle::State_MouseOver)
+        {
+            painter->fillRect(rect, opt.palette.window());
+        }
+        // Texte de l etat normal : sans ceci le stylo restait celui par
+        // defaut (noir) et le titre/la description etaient invisibles sur le
+        // fond sombre.
+        painter->setPen(opt.palette.text().color());
     }
 
     // The default icon size will be a square (and height is usually the lower
@@ -88,7 +95,7 @@ void ProjectItemDelegate::paint(QPainter* painter,
         if (index.data(UserDataTypes::SELECTED).toBool())
         {
             // Set nice font
-            font.setBold(true);
+            font.setWeight(QFont::Black);
             font.setUnderline(true);
         }
 
@@ -136,7 +143,7 @@ QSize ProjectItemDelegate::sizeHint(const QStyleOptionViewItem& option,
         auto font = option.font;
         if (index.data(UserDataTypes::SELECTED).toBool())
         {
-            font.setBold(true);
+            font.setWeight(QFont::Black);
             font.setUnderline(true);
         }
 

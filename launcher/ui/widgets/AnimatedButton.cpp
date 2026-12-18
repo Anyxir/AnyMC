@@ -1,9 +1,17 @@
 #include "AnimatedButton.h"
 
+#include "../themes/AnyMCStyle.h"
+
 #include <QEnterEvent>
 #include <QEvent>
 #include <QPainter>
 #include <QPropertyAnimation>
+
+namespace
+{
+// motion-fast (spec 2.7) : hover/press = 120 ms, easing outCubic.
+constexpr int kHoverMs = 120;
+}  // namespace
 
 AnimatedButton::AnimatedButton(QWidget* parent) : QPushButton(parent)
 {
@@ -40,8 +48,21 @@ void AnimatedButton::startHover(bool hovered)
     {
         return;
     }
+    // Reduced-motion (spec 2.7) : etat immediat, aucun fondu.
+    if (!AnyMCStyle::animationsEnabled())
+    {
+        setHoverAlpha(hovered ? 1.0 : 0.0);
+        return;
+    }
+    // Une seule animation a la fois : un survol rapide ne doit pas laisser
+    // deux animations se disputer la propriete hoverAlpha.
+    if (m_hoverAnim)
+    {
+        m_hoverAnim->stop();
+    }
     auto* animation = new QPropertyAnimation(this, "hoverAlpha", this);
-    animation->setDuration(140);
+    m_hoverAnim = animation;
+    animation->setDuration(kHoverMs);
     animation->setStartValue(m_hoverAlpha);
     animation->setEndValue(hovered ? 1.0 : 0.0);
     animation->setEasingCurve(QEasingCurve::OutCubic);

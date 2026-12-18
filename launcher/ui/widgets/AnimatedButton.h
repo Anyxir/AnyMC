@@ -5,7 +5,10 @@
  */
 #pragma once
 
+#include <QPointer>
 #include <QPushButton>
+
+class QPropertyAnimation;
 
 class AnimatedButton : public QPushButton
 {
@@ -30,4 +33,6 @@ protected:
 private:
     void startHover(bool hovered);
     qreal m_hoverAlpha = 0.0;
+    // Animation de survol en cours (jamais deux simultanees).
+    QPointer<QPropertyAnimation> m_hoverAnim;
 };

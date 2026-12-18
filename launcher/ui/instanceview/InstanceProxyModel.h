@@ -17,6 +17,7 @@
 
 #include <QSortFilterProxyModel>
 #include <QCollator>
+#include <QHash>
 #include <QString>
 
 class InstanceProxyModel : public QSortFilterProxyModel
@@ -28,6 +29,10 @@ public:
 
 public slots:
     void setSearchTerm(const QString& term);
+    /*! Filtre sur un chargeur reel ("Fabric", "Vanilla"...) ; vide = tous. */
+    void setLoaderFilter(const QString& loader);
+    /*! Tailles sur disque (octets) par id, pour le tri Taille. */
+    void setSizes(const QHash<QString, qint64>& sizes);
 
 protected:
     QVariant data(const QModelIndex& index, int role) const override;
@@ -41,4 +46,6 @@ protected:
 private:
     QCollator m_naturalSort;
     QString searchTerm;
+    QString loaderFilter;
+    QHash<QString, qint64> m_sizes;
 };

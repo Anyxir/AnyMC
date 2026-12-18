@@ -1119,10 +1119,10 @@ void Application::performMainStartupAction()
         }
         auto response = QMessageBox::question(
             nullptr, tr("Curseforge Core API Key"),
-            tr("Should PolyMC try to fetch the Official Curseforge "
+            tr("Should AnyMC try to fetch the Official Curseforge "
                "Launcher's API Key? "
                "Using this key technically breaks Curseforge's Terms of "
-               "Service, but this distribution of PolyMC "
+               "Service, but this distribution of AnyMC "
                "does not come with a Curseforge API key by default, so "
                "without this key or another valid API key, "
                "which you can always change in the settings, you won't be "

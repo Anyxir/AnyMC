@@ -152,16 +152,21 @@ void VersionListView::paintInfoLabel(QPaintEvent* event) const
     // calculate the rect for the overlay
     QPainter painter(viewport());
     painter.setRenderHint(QPainter::Antialiasing, true);
-    QFont font("sans", 20);
-    font.setBold(true);
+    // Vide-état discret : police de l'application (Inter), echelle design
+    // system (12 pt), pas de "sans" 20 pt qui ecrase la carte.
+    QFont font = painter.font();
+    font.setPointSizeF(12);
+    font.setWeight(QFont::Black);
 
     QRect bounds = viewport()->geometry();
     bounds.moveTop(0);
     auto innerBounds = bounds;
     innerBounds.adjust(10, 10, -10, -10);
 
-    QColor background = QApplication::palette().color(QPalette::WindowText);
-    QColor foreground = QApplication::palette().color(QPalette::Base);
+    // AnyMC : fonce sur fonce — la palette du theme porte les roles, aucune
+    // valeur en dur (R3). Base = fond de champ (#222222), WindowText = texte.
+    QColor background = QApplication::palette().color(QPalette::Base);
+    QColor foreground = QApplication::palette().color(QPalette::WindowText);
     foreground.setAlpha(190);
     painter.setFont(font);
     auto fontMetrics = painter.fontMetrics();

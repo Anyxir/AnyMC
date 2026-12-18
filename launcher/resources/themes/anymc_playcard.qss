@@ -1,10 +1,10 @@
-/* AnyMC — carte de lancement (page Accueil).
- * Fond surface-1 (#1f1f1f) pour se detacher du fond de page (#222222) :
- * le fonde et le fond de page etaient identiques, la carte etait invisible.
+/* AnyMC — carte de lancement (page Accueil, spec 5.1).
+ * Fond surface-1 (#1f1f1f) pour se detacher du fond de page (#222222).
+ * Rayon carte principale = 12 px (echelle spec 2).
  */
 #playCard {
     background-color: #1f1f1f;
-    border: 1px solid #3a3a3a;
+    border: 1px solid #2e2e2e;
     border-radius: 12px;
 }
 
@@ -15,7 +15,7 @@
 #playCardTitle {
     color: #ffffff;
     font-size: 14pt;
-    font-weight: bold;
+    font-weight: 900;
     background: transparent;
 }
 
@@ -25,18 +25,31 @@
     background: transparent;
 }
 
-#playCardDetails {
-    color: #a8a8a8;
+/* Badges pastille (version MC, loader, type) — spec 5.1. */
+#playBadge {
+    background-color: #2a2a2a;
+    border: 1px solid #3a3a3a;
+    color: #c8c8c8;
+    font-size: 8.5pt;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+#playLastLaunch {
+    color: #8a8a8a;
     font-size: 9pt;
     background: transparent;
 }
 
+/* Jouer : action primaire large, l element le plus visible du formulaire. */
 #playCardPlay {
     background-color: #1bd96a;
     border: 1px solid #1bd96a;
     color: #0d0d0d;
-    font-weight: bold;
-    padding: 8px 22px;
+    font-weight: 900;
+    font-size: 11pt;
+    padding: 10px 22px;
     border-radius: 6px;
 }
 
@@ -55,7 +68,25 @@
     color: #6e6e6e;
 }
 
+/* Actions secondaires : Dossier, Modifier (ghost). */
+#playCardFolder,
 #playCardEdit {
+    background-color: transparent;
+    border: 1px solid #4a4a4a;
+    color: #c8c8c8;
     padding: 8px 16px;
     border-radius: 6px;
+}
+
+#playCardFolder:hover,
+#playCardEdit:hover {
+    background-color: #3a3a3a;
+    border-color: #5a5a5a;
+    color: #ffffff;
+}
+
+#playCardFolder:disabled,
+#playCardEdit:disabled {
+    border-color: #333333;
+    color: #6e6e6e;
 }

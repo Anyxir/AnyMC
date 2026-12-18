@@ -19,6 +19,7 @@
 #include "ModDownloadDialog.h"
 
 #include "Application.h"
+#include "BuildConfig.h"
 #include "ReviewMessageBox.h"
 
 #include <QByteArray>
@@ -102,6 +103,8 @@ ModDownloadDialog::ModDownloadDialog(
     HelpButton->setAutoDefault(false);
     connect(HelpButton, &QPushButton::clicked, m_container,
             &PageContainer::help);
+    // Lien d aide mort retire : bouton masque sans URL d aide configurée.
+    HelpButton->setVisible(!BuildConfig.HELP_URL.isEmpty());
 
     QMetaObject::connectSlotsByName(this);
     setWindowModality(Qt::WindowModal);

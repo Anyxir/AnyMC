@@ -44,6 +44,8 @@
 #include <QPixmap>
 #include <QPoint>
 #include <QRect>
+
+class QVariantAnimation;
 #include <QRegion>
 #include <QString>
 #include <QUrl>
@@ -62,6 +64,13 @@ struct InstanceViewRoles
     };
 };
 
+/*! Presentation de la liste d'instances (spec 5.2), vue + delegate. */
+enum class InstanceViewMode
+{
+    Grid, /*!< cartes 200x220 */
+    List   /*!< lignes 56 px */
+};
+
 class InstanceView : public QAbstractItemView
 {
     Q_OBJECT
@@ -71,6 +80,21 @@ public:
     ~InstanceView();
 
     void setModel(QAbstractItemModel* model) override;
+
+    /*! Bascule grille/liste : recalcule la geometrie et le delegate. */
+    void setViewMode(InstanceViewMode mode);
+    InstanceViewMode viewMode() const
+    {
+        return m_viewMode;
+    }
+    /*! Index survolé (pour l'action « Jouer » du delegate). */
+    QModelIndex hoveredIndex() const
+    {
+        return m_hoveredIndex;
+    }
+    /*! Niveau de survol animé 0..1 pour le delegate (spec 6 : 120 ms).
+     *  0 = carte non concernée ni survolée. */
+    qreal hoverFade(const QModelIndex& index) const;
 
     using visibilityFunction = std::function<bool(const QString&)>;
     void setSourceOfGroupCollapseStatus(const visibilityFunction& f)
@@ -134,6 +158,7 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void leaveEvent(QEvent* event) override;
 
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
@@ -156,7 +181,8 @@ private:
     int m_bottomMargin = 5;
     int m_categoryMargin = 5;
     int m_spacing = 8;
-    int m_itemWidth = 148;
+    // Largeur d une carte en mode grille (spec 5.2 : 200x220 minimum).
+    int m_itemWidth = 200;
     int m_currentItemsPerRow = -1;
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> geometryCache;
@@ -170,6 +196,14 @@ private:
     QItemSelectionModel::SelectionFlag m_ctrlDragSelectionFlag =
         QItemSelectionModel::NoUpdate;
     QPoint m_lastDragPosition;
+
+    // Presentation (grille/liste) et survol (action « Jouer »).
+    InstanceViewMode m_viewMode = InstanceViewMode::Grid;
+    QPersistentModelIndex m_hoveredIndex;
+    // Fade du survol (spec 6 : 120 ms outCubic) ; reduced-motion = 1 fixe.
+    QVariantAnimation* m_hoverAnim = nullptr;
+    qreal m_hoverFade = 1.0;
+    QPersistentModelIndex m_fadeFrom;
 
     VisualGroup* category(const QModelIndex& index) const;
     VisualGroup* category(const QString& cat) const;
@@ -185,6 +219,8 @@ private:
 private: /* methods */
     int itemWidth() const;
     int calculateItemsPerRow() const;
+    /*! Change le survol et ne repeint que les cartes concernees. */
+    void updateHover(const QModelIndex& hovered);
     int verticalScrollToValue(const QModelIndex& index, const QRect& rect,
                               QListView::ScrollHint hint) const;
     QPixmap renderToPixmap(const QModelIndexList& indices, QRect* r) const;

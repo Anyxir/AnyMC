@@ -2,6 +2,8 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFileInfo>
 #include <QCryptographicHash>
 #include <QSaveFile>
@@ -12,6 +14,9 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "InstanceList.h"
+#include "anypacks/AnyMCPackInstanceInstaller.h"
+#include "icons/IconList.h"
+#include "icons/IconUtils.h"
 #include "settings/INISettingsObject.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
@@ -55,10 +60,27 @@ QString sha256OfFile(const QString& path, bool& ok)
         return {};
     }
     QCryptographicHash hash(QCryptographicHash::Sha256);
-    if (!hash.addData(&file))
+    // Lecture par tranches avec cession du thread GUI : un addData() d affilee
+    // sur une archive de plusieurs centaines de Mo gele la fenetre pendant
+    // des secondes (DWM affiche une image figee, la badge n arrive jamais a
+    // l ecran). Meme mecanisme que la boucle d attente du telechargement.
+    constexpr qint64 kChunkBytes = 4 * 1024 * 1024;
+    QElapsedTimer yieldTimer;
+    yieldTimer.start();
+    while (!file.atEnd())
     {
-        ok = false;
-        return {};
+        const QByteArray chunk = file.read(kChunkBytes);
+        if (chunk.isEmpty())
+        {
+            ok = false;
+            return {};
+        }
+        hash.addData(chunk);
+        if (yieldTimer.elapsed() >= 50)
+        {
+            QCoreApplication::processEvents(QEventLoop::AllEvents);
+            yieldTimer.restart();
+        }
     }
     ok = true;
     return hash.result().toHex();
@@ -84,10 +106,17 @@ QStringList AnyMCPackInstallTask::installedFiles() const
 void AnyMCPackInstallTask::executeTask()
 {
     setStatus(tr("Preparation de l'instance pour %1").arg(m_pack.name));
-    if (!prepareInstance())
+    // Une instance complete apporte son propre instance.cfg et son profil :
+    // prepareInstance() creerait une instance Fabric vide en plus de celle
+    // extraite de l archive (doublon). Seul mods-only a besoin d une instance
+    // preexistante ou creee par le launcher.
+    if (!m_pack.isFullInstance())
     {
-        emitFailed(tr("Impossible de preparer l'instance pour %1.").arg(m_pack.name));
-        return;
+        if (!prepareInstance())
+        {
+            emitFailed(tr("Impossible de preparer l'instance pour %1.").arg(m_pack.name));
+            return;
+        }
     }
     if (!downloadArchive())
     {
@@ -99,13 +128,125 @@ void AnyMCPackInstallTask::executeTask()
         emitFailed(tr("Verification de %1 echouee : archive refusee.").arg(m_pack.fileName));
         return;
     }
-    if (!installArchive())
+    if (!installArchiveTask())
     {
         emitFailed(tr("Installation de %1 echouee.").arg(m_pack.fileName));
         return;
     }
     finalizeInstance();
     emitSucceeded();
+}
+
+bool AnyMCPackInstallTask::installArchiveTask()
+{
+    // Le chemin d installation depend du type de paquet : une instance
+    // complete n'est PAS une liste de mods a la racine.
+    if (!m_pack.isFullInstance())
+    {
+        return installArchive();
+    }
+
+    setStatus(tr("Extraction de l'instance complete %1").arg(m_pack.name));
+
+    AnyMC::AnyMCPackInstanceInstaller::Result result;
+    QString error;
+    // Le dossier porte la version du paquet : une mise a jour cree donc un
+    // nouveau dossier au lieu d echouer sur un dossier deja present. Le nom
+    // affiche dans le launcher reste lisible.
+    const QString folderName = m_pack.name + " " + m_pack.minecraftVersion + " v" + m_pack.version;
+    if (!AnyMC::AnyMCPackInstanceInstaller::install(m_archivePath,
+                                                    APPLICATION->settings()->get("InstanceDir").toString(),
+                                                    folderName,
+                                                    result,
+                                                    error))
+    {
+        setStatus(tr("Extraction echouee : %1").arg(error));
+        return false;
+    }
+
+    QString instanceId;
+    if (!polishImportedInstance(result.instanceRoot, instanceId))
+    {
+        // L'instance est sur le disque mais inutilisable : on la retire pour
+        // ne pas laisser une installation partielle. L ancienne instance
+        // d'une eventuelle mise a jour reste intacte.
+        setStatus(tr("Instance extraite mais invalide, retrait."));
+        FS::deletePath(result.instanceRoot);
+        return false;
+    }
+
+    // Etat local : permet l affichage Mettre a jour et de retrouver
+    // l instance lors d une prochaine version.
+    AnyMC::PackInstallState(APPLICATION->settings()).record(m_pack.id, m_pack.version, instanceId);
+    m_instanceId = instanceId;
+
+    // Mise a jour : l ancienne instance part a la corbeille seulement
+    // maintenant que la nouvelle est valide et verifiee.
+    trashPreviousInstance();
+
+    setStatus(tr("Instance %1 installee : %2 fichiers.").arg(m_pack.name).arg(result.installedFiles.size()));
+    return true;
+}
+
+bool AnyMCPackInstallTask::polishImportedInstance(const QString& instanceRoot, QString& instanceId)
+{
+    APPLICATION->instances()->loadList();
+
+    InstancePtr found;
+    for (int i = 0; i < APPLICATION->instances()->count(); ++i)
+    {
+        auto candidate = APPLICATION->instances()->at(i);
+        if (candidate->instanceRoot() == QFileInfo(instanceRoot).absoluteFilePath())
+        {
+            found = candidate;
+            break;
+        }
+    }
+    if (!found)
+    {
+        setStatus(tr("L'instance extraite n'apparait pas dans la liste."));
+        return false;
+    }
+
+    // Le nom et les statistiques viennent du paquet, jamais de l'archive du
+    // createur (nom court, temps de jeu personnel).
+    found->resetTimePlayed();
+    found->setName(m_pack.name + " " + m_pack.minecraftVersion);
+    found->saveNow();
+
+    // Icone du paquet si l'archive en fournit une.
+    const QString iconKey = found->iconKey();
+    const QString iconPath = IconUtils::findBestIconIn(found->instanceRoot(), iconKey);
+    if (!iconPath.isNull() && QFile::exists(iconPath))
+    {
+        auto iconList = APPLICATION->icons();
+        if (iconList->iconFileExists(iconKey))
+        {
+            iconList->deleteIcon(iconKey);
+        }
+        iconList->installIcons({ iconPath });
+    }
+
+    instanceId = found->id();
+    return true;
+}
+
+void AnyMCPackInstallTask::trashPreviousInstance()
+{
+    // Ancienne instance liee a ce paquet (mise a jour). Rien a faire si
+    // l'instance actuelle est celle que l'on vient de creer.
+    const QString previousInstanceId = AnyMC::PackInstallState(APPLICATION->settings()).instanceId(m_pack.id);
+    if (previousInstanceId.isEmpty() || previousInstanceId == m_instanceId)
+    {
+        return;
+    }
+    auto previousInstance = APPLICATION->instances()->getInstanceById(previousInstanceId);
+    if (!previousInstance)
+    {
+        return;  // deja supprimee par l utilisateur
+    }
+    setStatus(tr("Ancienne instance %1 mise a la corbeille.").arg(previousInstance->name()));
+    APPLICATION->instances()->trashInstance(previousInstanceId);
 }
 
 bool AnyMCPackInstallTask::prepareInstance()
@@ -352,7 +493,14 @@ bool AnyMCPackInstallTask::finalizeInstance()
     {
         m_instance->saveNow();
     }
-    setStatus(tr("Installe : %1 mods.").arg(m_installedFiles.size()));
+    if (m_pack.isFullInstance())
+    {
+        setStatus(tr("Instance complete installee : %1").arg(m_instanceId));
+    }
+    else
+    {
+        setStatus(tr("Installe : %1 mods.").arg(m_installedFiles.size()));
+    }
     return true;
 }
 

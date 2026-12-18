@@ -9,6 +9,7 @@
 class Task;
 class QProgressBar;
 class QLabel;
+class QVariantAnimation;
 
 class ProgressWidget : public QWidget
 {
@@ -57,6 +58,8 @@ private:
     QLabel* m_label = nullptr;
     QProgressBar* m_bar = nullptr;
     Task* m_task = nullptr;
+    // Interpolation de la valeur (spec 6 : 180 ms) ; null si reduced-motion.
+    QVariantAnimation* m_valueAnim = nullptr;
 
     bool m_hide_if_inactive = false;
 };

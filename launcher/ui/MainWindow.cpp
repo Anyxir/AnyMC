@@ -50,6 +50,11 @@
 #include <QTextStream>
 #include <QStandardPaths>
 #include <QDateTime>
+#include <QDate>
+#include <QFontMetrics>
+#include <QTimer>
+#include <QLocale>
+#include <QElapsedTimer>
 #include <QItemSelectionModel>
 #include <QStringList>
 #include <QList>
@@ -73,13 +78,18 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QComboBox>
 #include <QToolButton>
+#include <QButtonGroup>
+#include <QtConcurrentRun>
+#include <QHash>
 #include <QVBoxLayout>
 #include <QWidgetAction>
 #include <QShortcut>
 #include <QPushButton>
 #include <QHBoxLayout>
 #include <QScrollArea>
+#include <QGridLayout>
 #include <QMessageBox>
 
 #include <BaseInstance.h>
@@ -106,17 +116,23 @@ using ShellWindow = MainWindow;
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
 #include "ui/instanceview/InstanceDelegate.h"
+#include "ui/instanceview/InstanceQuery.h"
+#include "ui/instanceview/InstanceMeta.h"
 #include "ui/widgets/LabeledToolButton.h"
 #include "ui/widgets/AnyMCSidebar.h"
 #include "ui/themes/AnyMCStyle.h"
 
 #include "ui/widgets/PageContainer.h"
 #include "ui/widgets/PlayCard.h"
+#include "ui/widgets/EmptyState.h"
 #include "ui/widgets/PackCard.h"
-#include "ui/widgets/DownloadRow.h"
+#include "ui/widgets/AnyMCToast.h"
+#include "tasks/TaskFeedbackModel.h"
+#include "ui/widgets/TaskIndicator.h"
 #include "ui/widgets/SectionTransition.h"
 #include "ui/widgets/AnimatedButton.h"
 #include "anypacks/PackIndex.h"
+#include "anypacks/PackInstallState.h"
 #include "anypacks/AnyMCPackInstallTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/NewInstanceDialog.h"
@@ -127,6 +143,11 @@ using ShellWindow = MainWindow;
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/UpdateDialog.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
+#include "ui/dialogs/LoginDialog.h"
+#include "ui/dialogs/MSALoginDialog.h"
+#include "ui/dialogs/OfflineLoginDialog.h"
+#include "minecraft/auth/AccountList.h"
+#include "ui/widgets/AccountCard.h"
 
 #include "UpdateController.h"
 #include "KonamiCode.h"
@@ -347,6 +368,16 @@ public:
     QWidget* centralWidget = nullptr;
     QVBoxLayout* centralLayout = nullptr;
     QLineEdit* instanceSearch = nullptr;
+    // Barre d'outils Instances (spec 5.2) : recherche, tri, filtre loader,
+    // bascule grille/liste, action primaire.
+    QWidget* instanceToolbarRow = nullptr;
+    QComboBox* instanceSortCombo = nullptr;
+    QComboBox* instanceLoaderCombo = nullptr;
+    QToolButton* instanceGridButton = nullptr;
+    QToolButton* instanceListButton = nullptr;
+    class EmptyState* instanceEmpty = nullptr;
+    QPushButton* instanceEmptyCreate = nullptr;
+    QPushButton* instanceEmptyImport = nullptr;
     QStatusBar* statusBar = nullptr;
 
     // AnyMC navigation shell
@@ -363,13 +394,31 @@ public:
     // AnyMC navigation shell (sidebar + stacked sections)
     PageContainer* settingsPages = nullptr;
     class PlayCard* playCard = nullptr;
+    // Accueil (spec 5.1)
+    QLabel* homeWelcome = nullptr;
+    QLabel* homeDate = nullptr;
+    QWidget* homeRecents = nullptr;
+    QHBoxLayout* homeRecentsRow = nullptr;
+    QWidget* homeShortcuts = nullptr;
+    class EmptyState* homeEmpty = nullptr;
+    QPushButton* homeEmptyLink = nullptr;
     QScrollArea* packScroll = nullptr;
     QWidget* packContainer = nullptr;
+    class QGridLayout* packGrid = nullptr;
+    QWidget* featuredBlock = nullptr;
+    class QVBoxLayout* featuredLayout = nullptr;
+    class QLineEdit* packSearch = nullptr;
+    QComboBox* packFilterVersion = nullptr;
+    QComboBox* packFilterLoader = nullptr;
+    QComboBox* packFilterType = nullptr;
+    class EmptyState* packEmpty = nullptr;
     QLabel* m_packStatus = nullptr;
     QVector<class PackCard*> m_packCards;
     QPushButton* reloadPacksButton = nullptr;
-    QWidget* downloadList = nullptr;
-    QVBoxLayout* downloadListLayout = nullptr;
+    QScrollArea* accountsScroll = nullptr;
+    class QGridLayout* accountGrid = nullptr;
+    class EmptyState* accountsEmpty = nullptr;
+    QVector<class AccountCard*> m_accountCards;
 
     TranslatedAction actionCloseWindow;
 
@@ -667,7 +716,11 @@ public:
         helpMenu = menuBar->addMenu(tr("&Help"));
         helpMenu->setSeparatorsCollapsible(false);
         helpMenu->addAction(actionAbout);
-        helpMenu->addAction(actionOpenWiki);
+        // Lien wiki mort (polymc.org) retire : item masque sans URL d aide.
+        if (!BuildConfig.HELP_URL.isEmpty())
+        {
+            helpMenu->addAction(actionOpenWiki);
+        }
         helpMenu->addSeparator();
         if (!BuildConfig.BUG_TRACKER_URL.isEmpty())
         {
@@ -1055,7 +1108,15 @@ public:
         centralLayout->setSizeConstraint(QLayout::SetDefaultConstraint);
         centralLayout->setContentsMargins(8, 8, 8, 0);
 
-        instanceSearch = new QLineEdit(centralWidget);
+        // Barre d'outils Instances (spec 5.2) : recherche + tri + filtre +
+        // grille/liste + action primaire « Nouvelle instance ».
+        instanceToolbarRow = new QWidget(centralWidget);
+        instanceToolbarRow->setObjectName(QStringLiteral("instanceToolbarRow"));
+        auto* toolbarLayout = new QHBoxLayout(instanceToolbarRow);
+        toolbarLayout->setContentsMargins(0, 0, 0, 0);
+        toolbarLayout->setSpacing(8);
+
+        instanceSearch = new QLineEdit(instanceToolbarRow);
         instanceSearch->setObjectName(QStringLiteral("instanceSearch"));
         instanceSearch->setPlaceholderText(
             QApplication::translate("MainWindow", "Search instances..."));
@@ -1063,10 +1124,106 @@ public:
             QApplication::translate("MainWindow", "Search instances"));
         instanceSearch->setClearButtonEnabled(true);
         instanceSearch->setFocusPolicy(Qt::StrongFocus);
-        centralLayout->addWidget(instanceSearch);
+        instanceSearch->setMinimumWidth(200);
+        // Loupe en prefixe (SF magnifyingglass).
+        auto* searchIcon = new QAction(
+            APPLICATION->getThemedIcon(QStringLiteral("magnifyingglass")),
+            QString(), instanceSearch);
+        instanceSearch->addAction(searchIcon, QLineEdit::LeadingPosition);
+        toolbarLayout->addWidget(instanceSearch, 1);
+
+        instanceSortCombo = new QComboBox(instanceToolbarRow);
+        instanceSortCombo->setObjectName(QStringLiteral("instanceSortCombo"));
+        instanceSortCombo->setAccessibleName(
+            QApplication::translate("MainWindow", "Sort instances"));
+        instanceSortCombo->setToolTip(
+            QApplication::translate("MainWindow", "Trier les instances"));
+        instanceSortCombo->addItem(
+            QApplication::translate("MainWindow", "Nom"),
+            QStringLiteral("Name"));
+        instanceSortCombo->addItem(
+            QApplication::translate("MainWindow", "Version MC"),
+            QStringLiteral("Version"));
+        instanceSortCombo->addItem(
+            QApplication::translate("MainWindow", "Dernier lancement"),
+            QStringLiteral("LastLaunch"));
+        instanceSortCombo->addItem(
+            QApplication::translate("MainWindow", "Taille"),
+            QStringLiteral("Size"));
+        toolbarLayout->addWidget(instanceSortCombo);
+
+        instanceLoaderCombo = new QComboBox(instanceToolbarRow);
+        instanceLoaderCombo->setObjectName(
+            QStringLiteral("instanceLoaderCombo"));
+        instanceLoaderCombo->setAccessibleName(
+            QApplication::translate("MainWindow", "Filter by loader"));
+        instanceLoaderCombo->setToolTip(
+            QApplication::translate("MainWindow", "Filtrer par chargeur"));
+        instanceLoaderCombo->addItem(
+            QApplication::translate("MainWindow", "Tous"), QString());
+        toolbarLayout->addWidget(instanceLoaderCombo);
+
+        instanceGridButton = new QToolButton(instanceToolbarRow);
+        instanceGridButton->setObjectName(
+            QStringLiteral("instanceGridButton"));
+        instanceGridButton->setIcon(APPLICATION->getThemedIcon(
+            QStringLiteral("square-grid-2x2")));
+        instanceGridButton->setCheckable(true);
+        instanceGridButton->setChecked(true);
+        instanceGridButton->setAutoRaise(true);
+        instanceGridButton->setToolTip(
+            QApplication::translate("MainWindow", "Vue en grille"));
+        instanceGridButton->setAccessibleName(
+            QApplication::translate("MainWindow", "Vue en grille"));
+        toolbarLayout->addWidget(instanceGridButton);
+
+        instanceListButton = new QToolButton(instanceToolbarRow);
+        instanceListButton->setObjectName(
+            QStringLiteral("instanceListButton"));
+        instanceListButton->setIcon(APPLICATION->getThemedIcon(
+            QStringLiteral("line-horizontal-3-decrease")));
+        instanceListButton->setCheckable(true);
+        instanceListButton->setAutoRaise(true);
+        instanceListButton->setToolTip(
+            QApplication::translate("MainWindow", "Vue en liste"));
+        instanceListButton->setAccessibleName(
+            QApplication::translate("MainWindow", "Vue en liste"));
+        toolbarLayout->addWidget(instanceListButton);
+
+        auto* newBtn =
+            new AnimatedButton(QApplication::translate("MainWindow", "Nouvelle instance"),
+                               instanceToolbarRow);
+        newBtn->setObjectName(QStringLiteral("newInstanceButton"));
+        AnyMCStyle::setButtonVariant(newBtn, AnyMCStyle::ButtonVariant::Primary);
+        connect(newBtn, &QPushButton::clicked, MainWindow,
+                [MainWindow]() {
+                    QMetaObject::invokeMethod(MainWindow,
+                                              "on_actionAddInstance_triggered");
+                });
+        toolbarLayout->addWidget(newBtn);
+
+        centralLayout->addWidget(instanceToolbarRow);
 
         // AnyMC shell: permanent sidebar on the left, sections stacked on the
         // right. The instance view keeps its own page and is untouched.
+        // Suivi des taches (modele) + hotesse de toasts : ils remplacent
+        // l ecran Telechargements supprime au Jalon 2.
+        MainWindow->m_taskFeedback = new TaskFeedbackModel(MainWindow);
+        MainWindow->m_toasts = new AnyMCToast(MainWindow);
+        QObject::connect(MainWindow->m_taskFeedback, &TaskFeedbackModel::finished, MainWindow,
+                [MainWindow](const QString& title, bool success, const QString& reason) {
+                    if (success)
+                    {
+                        MainWindow->m_toasts->showSuccess(
+                            QApplication::translate("MainWindow", "Terminé : %1").arg(title));
+                    }
+                    else
+                    {
+                        MainWindow->m_toasts->showError(
+                            QApplication::translate("MainWindow", "Échec : %1 — %2").arg(title, reason));
+                    }
+                });
+
         sidebarShell = new QWidget(MainWindow);
         sidebarShell->setObjectName(QStringLiteral("sidebarShell"));
         auto shellLayout = new QHBoxLayout(sidebarShell);
@@ -1074,16 +1231,50 @@ public:
         shellLayout->setSpacing(0);
 
         sidebarWidget = new AnyMCSidebar(sidebarShell);
+        sidebarWidget->setTaskModel(MainWindow->m_taskFeedback);
         shellLayout->addWidget(sidebarWidget);
 
         sectionStack = m_transition = new SectionTransition(sidebarShell);
         sectionStack->setObjectName(QStringLiteral("sectionStack"));
 
         // L'ordre de la pile suit exactement AnyMCSidebar::Section :
-        // Accueil, Instances, Decouvrir, Telechargements, Comptes, Parametres.
+        // Accueil, Instances, Decouvrir, Comptes, Parametres.
         // Chaque page porte sa propre feuille de style : Qt ne peint les fonds
         // decrits par la feuille globale que pour les widgets qui la portent.
-        auto placeholder = [this](const QString& objectName, const QString& title) {
+        // En-tete commun (spec 4.1) : titre + sous-titre a gauche, actions a
+        // droite, meme grille sur les 5 sections.
+        auto makeSectionHeader = [](QWidget* page, const QString& title,
+                                    const QString& subtitle) {
+            auto* header = new QWidget(page);
+            header->setObjectName(QStringLiteral("sectionHeader"));
+            auto* box = new QHBoxLayout(header);
+            box->setContentsMargins(0, 0, 0, 0);
+            box->setSpacing(8);
+            auto* titles = new QVBoxLayout();
+            titles->setSpacing(2);
+            auto* label = new QLabel(title, header);
+            label->setObjectName(QStringLiteral("sectionTitle"));
+            titles->addWidget(label);
+            auto* sub = new QLabel(subtitle, header);
+            sub->setObjectName(QStringLiteral("sectionSubtitle"));
+            // Wrap : la largeur min d un QLabel = largeur du texte ; sans
+            // wrap, les sous-titres FR bloquaient le redimensionnement.
+            sub->setWordWrap(true);
+            titles->addWidget(sub);
+            box->addLayout(titles, 1);
+            // Rangee d actions a droite : le caller la remplit en retrouvant
+            // le layout par son objectName (meme grille sur les 5 sections).
+            auto* actions = new QHBoxLayout();
+            actions->setSpacing(8);
+            actions->setObjectName(QStringLiteral("sectionActions"));
+            box->addLayout(actions);
+            return header;
+        };
+        auto headerActions = [](QWidget* header) -> QHBoxLayout* {
+            return qobject_cast<QHBoxLayout*>(header->findChild<QLayout*>(QStringLiteral("sectionActions")));
+        };
+        auto placeholder = [this, makeSectionHeader](const QString& objectName, const QString& title,
+                                                     const QString& subtitle) {
             auto page = new QWidget(sectionStack);
             page->setObjectName(objectName);
             page->setAttribute(Qt::WA_StyledBackground, true);
@@ -1094,27 +1285,156 @@ public:
             }
             auto pageLayout = new QVBoxLayout(page);
             pageLayout->setContentsMargins(24, 24, 24, 24);
-            auto label = new QLabel(title, page);
-            label->setObjectName(QStringLiteral("sectionTitle"));
-            pageLayout->addWidget(label);
+            pageLayout->setSpacing(12);
+            pageLayout->addWidget(makeSectionHeader(page, title, subtitle));
             pageLayout->addStretch(1);
             return page;
         };
 
-        // --- Accueil : carte de lancement de l instance selectionnee ---
-        auto homePage = placeholder("homePage", QApplication::translate("MainWindow", "Accueil"));
-        playCard = new PlayCard(homePage);
-        if (auto box = qobject_cast<QVBoxLayout*>(homePage->layout()))
+        // --- Accueil (spec 5.1) : bienvenue, carte principale, recents,
+        // raccourcis, etat vide ---
+        auto homePage = placeholder("homePage", QApplication::translate("MainWindow", "Accueil"),
+                                    QApplication::translate("MainWindow", "Vos instances et lancements rapides."));
+        // Navigation interne depuis les raccourcis : meme chemin que la
+        // sidebar (sectionSelected), sans en double emettre.
+        auto navigateSection = [this, MainWindow](AnyMCSidebar::Section section) {
+            sidebarWidget->setCurrentSection(section);
+            if (auto* window = qobject_cast<ShellWindow*>(MainWindow))
+            {
+                window->animateSectionChange(int(section));
+            }
+            if (section == AnyMCSidebar::Home)
+            {
+                MainWindow->refreshHome();
+            }
+        };
         {
-            box->insertWidget(1, playCard);
+            auto* box = qobject_cast<QVBoxLayout*>(homePage->layout());
+
+            // Rangee de bienvenue : pseudo du compte actif + date (spec 5.1).
+            auto* welcomeRow = new QWidget(homePage);
+            welcomeRow->setObjectName(QStringLiteral("homeWelcomeRow"));
+            auto* welcomeBox = new QHBoxLayout(welcomeRow);
+            welcomeBox->setContentsMargins(0, 0, 0, 0);
+            welcomeBox->setSpacing(8);
+            homeWelcome = new QLabel(welcomeRow);
+            homeWelcome->setObjectName(QStringLiteral("homeWelcome"));
+            welcomeBox->addWidget(homeWelcome);
+            homeDate = new QLabel(welcomeRow);
+            homeDate->setObjectName(QStringLiteral("homeDate"));
+            welcomeBox->addWidget(homeDate);
+            welcomeBox->addStretch(1);
+
+            playCard = new PlayCard(homePage);
+            playCard->setMaximumWidth(720);  // spec : largeur max 720
+
+            // Recents : jusqu a 3 cartes compactes, reconstruites par
+            // refreshHome().
+            homeRecents = new QWidget(homePage);
+            homeRecents->setObjectName(QStringLiteral("homeRecents"));
+            auto* recentsBox = new QVBoxLayout(homeRecents);
+            recentsBox->setContentsMargins(0, 0, 0, 0);
+            recentsBox->setSpacing(8);
+            auto* recentsTitle =
+                new QLabel(QApplication::translate("MainWindow", "R\u00e9cents"), homeRecents);
+            recentsTitle->setObjectName(QStringLiteral("homeSectionLabel"));
+            recentsBox->addWidget(recentsTitle);
+            homeRecentsRow = new QHBoxLayout();
+            homeRecentsRow->setSpacing(12);
+            homeRecentsRow->setObjectName(QStringLiteral("homeRecentsRow"));
+            recentsBox->addLayout(homeRecentsRow);
+
+            // Raccourcis (spec 5.1) : Ajouter une instance, Decouvrir,
+            // Parametres — cartes-actions discretes.
+            homeShortcuts = new QWidget(homePage);
+            homeShortcuts->setObjectName(QStringLiteral("homeShortcuts"));
+            auto* shortcutsBox = new QHBoxLayout(homeShortcuts);
+            shortcutsBox->setContentsMargins(0, 0, 0, 0);
+            shortcutsBox->setSpacing(12);
+            auto makeShortcut = [&](const QString& text, const QString& icon) {
+                auto* button = new QPushButton(homeShortcuts);
+                button->setObjectName(QStringLiteral("shortcutCard"));
+                button->setIcon(APPLICATION->getThemedIcon(icon));
+                button->setIconSize(QSize(18, 18));
+                button->setText(text);
+                // Expanding : utilise la largeur libre (sinon fige sur le
+                // sizeHint, le texte est elide).
+                button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+                shortcutsBox->addWidget(button);
+                return button;
+            };
+            auto* shortcutAdd =
+                makeShortcut(QApplication::translate("MainWindow", "Ajouter une instance"), "new");
+            auto* shortcutDiscover =
+                makeShortcut(QApplication::translate("MainWindow", "D\u00e9couvrir"), "news");
+            auto* shortcutSettings =
+                makeShortcut(QApplication::translate("MainWindow", "Param\u00e8tres"), "settings");
+            // Pas de stretch : les boutons Expanding se partagent la largeur.
+            connect(shortcutAdd, &QPushButton::clicked, MainWindow, [MainWindow]() {
+                QMetaObject::invokeMethod(MainWindow, "on_actionAddInstance_triggered");
+            });
+            connect(shortcutDiscover, &QPushButton::clicked, MainWindow,
+                    [navigateSection]() { navigateSection(AnyMCSidebar::Discover); });
+            connect(shortcutSettings, &QPushButton::clicked, MainWindow,
+                    [navigateSection]() { navigateSection(AnyMCSidebar::Settings); });
+
+            // Etat vide (spec 5.1) : EmptyState + Creer + lien Decouvrir.
+            homeEmpty = new EmptyState(homePage);
+            homeEmpty->setIcon(APPLICATION->getThemedIcon("new"));
+            homeEmpty->setTitle(QApplication::translate("MainWindow", "Aucune instance"));
+            homeEmpty->setSubtitle(QApplication::translate(
+                "MainWindow", "Cr\u00e9e une instance pour commencer \u00e0 jouer."));
+            auto* emptyAction = homeEmpty->setAction(
+                QApplication::translate("MainWindow", "Cr\u00e9er une instance"));
+            connect(emptyAction, &QPushButton::clicked, MainWindow, [MainWindow]() {
+                QMetaObject::invokeMethod(MainWindow, "on_actionAddInstance_triggered");
+            });
+            homeEmpty->hide();
+            homeEmptyLink = new QPushButton(
+                QApplication::translate("MainWindow", "D\u00e9couvrir des packs"), homePage);
+            homeEmptyLink->setObjectName(QStringLiteral("homeEmptyLink"));
+            homeEmptyLink->setFlat(true);
+            homeEmptyLink->hide();
+            connect(homeEmptyLink, &QPushButton::clicked, MainWindow,
+                    [navigateSection]() { navigateSection(AnyMCSidebar::Discover); });
+
+            // placeholder : header(0) + stretch ; les insertions poussent le
+            // stretch en derniere position.
+            box->insertWidget(1, welcomeRow);
+            box->insertWidget(2, playCard);
+            box->insertWidget(3, homeRecents);
+            box->insertWidget(4, homeShortcuts);
+            box->insertWidget(5, homeEmpty);
+            box->insertWidget(6, homeEmptyLink);
         }
         connect(playCard, &PlayCard::playRequested, MainWindow,
                 [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionLaunchInstance_triggered"); });
         connect(playCard, &PlayCard::editRequested, MainWindow,
                 [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionEditInstance_triggered"); });
+        connect(playCard, &PlayCard::folderRequested, MainWindow,
+                [MainWindow]() {
+                    QMetaObject::invokeMethod(MainWindow, "on_actionViewSelectedInstFolder_triggered");
+                });
+        MainWindow->refreshHome();
         sectionStack->addWidget(homePage);  // Accueil
 
         // --- Instances : la vue existante du launcher, inchangee ---
+        // En-tete commun (spec 4.1/5.2) : titre + sous-titre + actions.
+        {
+            auto* header = makeSectionHeader(centralWidget,
+                                             QApplication::translate("MainWindow", "Instances"),
+                                             QApplication::translate("MainWindow", "Vos mondes, modpacks et profils."));
+            auto* actions = headerActions(header);
+            auto* importBtn = new QPushButton(QApplication::translate("MainWindow", "Importer un paquet"), centralWidget);
+            AnyMCStyle::setButtonVariant(importBtn, AnyMCStyle::ButtonVariant::Ghost);
+            connect(importBtn, &QPushButton::clicked, MainWindow, [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "addInstance", QString()); });
+            actions->addWidget(importBtn);
+            auto* refreshBtn = new QPushButton(QApplication::translate("MainWindow", "Actualiser"), centralWidget);
+            AnyMCStyle::setButtonVariant(refreshBtn, AnyMCStyle::ButtonVariant::Ghost);
+            connect(refreshBtn, &QPushButton::clicked, MainWindow, [MainWindow]() { MainWindow->refreshInstances(); });
+            actions->addWidget(refreshBtn);
+            centralLayout->insertWidget(0, header);
+        }
         sectionStack->addWidget(centralWidget);  // Instances
 
         // --- Decouvrir : catalogue AnyMC Packs (fonctionnalite exclusive) ---
@@ -1136,107 +1456,288 @@ public:
             box->setContentsMargins(24, 24, 24, 24);
             box->setSpacing(12);
 
-            auto label = new QLabel(QApplication::translate("MainWindow", "Découvrir"), discoverPage);
-            label->setObjectName(QStringLiteral("sectionTitle"));
-            box->addWidget(label);
+            // En-tete commun (spec 4.1) : titre + sous-titre, actions a droite.
+            auto* header = makeSectionHeader(discoverPage,
+                                             QApplication::translate("MainWindow", "Découvrir"),
+                                             QApplication::translate("MainWindow", "Packs officiels AnyMC et outils d installation."));
+            auto* headerRow = headerActions(header);
 
-            auto subtitle = new QLabel(QApplication::translate("MainWindow", "Packs officiels AnyMC et outils d installation."), discoverPage);
-            subtitle->setObjectName(QStringLiteral("sectionSubtitle"));
-            box->addWidget(subtitle);
-
-            auto row = new QHBoxLayout();
-            row->setSpacing(8);
             auto addInstance = new AnimatedButton(QApplication::translate("MainWindow", "Ajouter une instance"), discoverPage);
-            AnyMCStyle::setButtonVariant(addInstance, AnyMCStyle::ButtonVariant::Primary);
+            AnyMCStyle::setButtonVariant(addInstance, AnyMCStyle::ButtonVariant::Ghost);
             connect(addInstance, &QPushButton::clicked, MainWindow,
                     [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionAddInstance_triggered"); });
-            row->addWidget(addInstance);
+            headerRow->addWidget(addInstance);
 
             auto importZip = new QPushButton(QApplication::translate("MainWindow", "Importer un paquet"), discoverPage);
             AnyMCStyle::setButtonVariant(importZip, AnyMCStyle::ButtonVariant::Ghost);
             connect(importZip, &QPushButton::clicked, MainWindow,
                     [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "addInstance", QString()); });
-            row->addWidget(importZip);
+            headerRow->addWidget(importZip);
 
             reloadPacksButton = new QPushButton(QApplication::translate("MainWindow", "Actualiser les paquets"), discoverPage);
             reloadPacksButton->setObjectName(QStringLiteral("reloadPacksButton"));
             AnyMCStyle::setButtonVariant(reloadPacksButton, AnyMCStyle::ButtonVariant::Ghost);
-            row->addWidget(reloadPacksButton);
-            row->addStretch(1);
-            box->addLayout(row);
+            headerRow->addWidget(reloadPacksButton);
+            box->addWidget(header);
 
             m_packStatus = new QLabel(QApplication::translate("MainWindow", "Chargement du catalogue AnyMC Packs..."), discoverPage);
             m_packStatus->setObjectName(QStringLiteral("sectionSubtitle"));
             m_packStatus->setWordWrap(true);
             box->addWidget(m_packStatus);
 
-            packContainer = new QWidget(discoverPage);
-            auto packLayout = new QVBoxLayout(packContainer);
-            packLayout->setContentsMargins(0, 0, 0, 0);
-            packLayout->setSpacing(12);
+            // Filtres (spec 5.3) : recherche par nom + version MC / loader /
+            // type. Les combos sont alimentes par le catalogue dans
+            // anyMCPacksReady (aucune valeur inventee).
+            auto filterRow = new QHBoxLayout();
+            filterRow->setSpacing(8);
+
+            packSearch = new QLineEdit(discoverPage);
+            packSearch->setObjectName(QStringLiteral("packSearch"));
+            packSearch->setPlaceholderText(QApplication::translate("MainWindow", "Rechercher un pack..."));
+            packSearch->setAccessibleName(QApplication::translate("MainWindow", "Search packs"));
+            packSearch->setClearButtonEnabled(true);
+            auto* packSearchIcon =
+                new QAction(APPLICATION->getThemedIcon(QStringLiteral("magnifyingglass")), QString(), packSearch);
+            packSearch->addAction(packSearchIcon, QLineEdit::LeadingPosition);
+            connect(packSearch, &QLineEdit::textChanged, MainWindow, [MainWindow](const QString&) { MainWindow->applyPackFilters(); });
+            filterRow->addWidget(packSearch, 1);
+
+            packFilterVersion = new QComboBox(discoverPage);
+            packFilterVersion->setAccessibleName(QApplication::translate("MainWindow", "Filter by Minecraft version"));
+            packFilterVersion->setToolTip(QApplication::translate("MainWindow", "Filtrer par version Minecraft"));
+            connect(packFilterVersion, &QComboBox::currentIndexChanged, MainWindow, [MainWindow](int) { MainWindow->applyPackFilters(); });
+            filterRow->addWidget(packFilterVersion);
+
+            packFilterLoader = new QComboBox(discoverPage);
+            packFilterLoader->setAccessibleName(QApplication::translate("MainWindow", "Filter by loader"));
+            packFilterLoader->setToolTip(QApplication::translate("MainWindow", "Filtrer par loader"));
+            connect(packFilterLoader, &QComboBox::currentIndexChanged, MainWindow, [MainWindow](int) { MainWindow->applyPackFilters(); });
+            filterRow->addWidget(packFilterLoader);
+
+            packFilterType = new QComboBox(discoverPage);
+            packFilterType->setAccessibleName(QApplication::translate("MainWindow", "Filter by package type"));
+            packFilterType->setToolTip(QApplication::translate("MainWindow", "Filtrer par type de paquet"));
+            connect(packFilterType, &QComboBox::currentIndexChanged, MainWindow, [MainWindow](int) { MainWindow->applyPackFilters(); });
+            filterRow->addWidget(packFilterType);
+
+            box->addLayout(filterRow);
+
+            // Section « A la une » : premier paquet du catalogue filtre,
+            // carte large au-dessus de la grille (spec 5.3).
+            featuredBlock = new QWidget(discoverPage);
+            featuredBlock->setObjectName(QStringLiteral("featuredBlock"));
+            {
+                auto featuredBox = new QVBoxLayout(featuredBlock);
+                featuredBox->setContentsMargins(0, 0, 0, 0);
+                featuredBox->setSpacing(8);
+                auto featuredHeading = new QLabel(QApplication::translate("MainWindow", "À la une"), featuredBlock);
+                AnyMCStyle::makeSectionHeading(featuredHeading);
+                featuredBox->addWidget(featuredHeading);
+                featuredLayout = new QVBoxLayout();
+                featuredLayout->setContentsMargins(0, 0, 0, 0);
+                featuredLayout->setSpacing(0);
+                featuredBox->addLayout(featuredLayout);
+            }
+            featuredBlock->setVisible(false);
+            box->addWidget(featuredBlock);
+
+            // Grille defilante 3 colonnes : zone de defilement, conteneur
+            // grille. Les cartes sont placees par applyPackFilters().
             packScroll = new QScrollArea(discoverPage);
-            packScroll->setWidget(packContainer);
+            packScroll->setObjectName(QStringLiteral("packScroll"));
             packScroll->setWidgetResizable(true);
             packScroll->setFrameShape(QFrame::NoFrame);
+            packScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            packContainer = new QWidget(packScroll);
+            packContainer->setObjectName(QStringLiteral("packContainer"));
+            packGrid = new QGridLayout(packContainer);
+            packGrid->setContentsMargins(0, 0, 0, 0);
+            packGrid->setSpacing(12);
+            packGrid->setColumnStretch(0, 1);
+            packGrid->setColumnStretch(1, 1);
+            packGrid->setColumnStretch(2, 1);
+            packScroll->setWidget(packContainer);
             box->addWidget(packScroll, 1);
+
+            // Etat vide / catalogue injoignable (spec 5.3) : partage entre
+            // « aucun resultat » et « erreur reseau » (action Reessayer).
+            packEmpty = new EmptyState(discoverPage);
+            packEmpty->setVisible(false);
+            box->addWidget(packEmpty, 1);
         }
         sectionStack->addWidget(discoverPage);  // Decouvrir
 
-        // --- Telechargements : le moteur de taches existant, jamais un second moteur.
-        auto downloadsPage = placeholder("downloadsPage", QApplication::translate("MainWindow", "Téléchargements"));
-        if (auto box = qobject_cast<QVBoxLayout*>(downloadsPage->layout()))
+        // --- Comptes (spec 5.4) : grille de cartes, actions par carte,
+        // etat vide. Les flux d authentification restent les dialogues
+        // existants (MSA / Offline / Authlib Injector), inchange. ---
+        auto accountsPage = placeholder("accountsPage", QApplication::translate("MainWindow", "Comptes"),
+                                        QApplication::translate("MainWindow", "Profils Microsoft et comptes locaux."));
         {
-            auto hint = new QLabel(QApplication::translate("MainWindow", "Operations en cours et recemment terminees."), downloadsPage);
-            hint->setObjectName(QStringLiteral("sectionSubtitle"));
-            box->insertWidget(1, hint);
+            auto* box = qobject_cast<QVBoxLayout*>(accountsPage->layout());
 
-            downloadList = new QWidget(downloadsPage);
-            downloadListLayout = new QVBoxLayout(downloadList);
-            downloadListLayout->setContentsMargins(0, 0, 0, 0);
-            downloadListLayout->setSpacing(8);
-            auto scroll = new QScrollArea(downloadsPage);
-            scroll->setWidget(downloadList);
-            scroll->setWidgetResizable(true);
-            scroll->setFrameShape(QFrame::NoFrame);
-            box->insertWidget(2, scroll, 1);
-        }
-        sectionStack->addWidget(downloadsPage);
+            // Action d en-tete : Ajouter un compte (primaire) + menu des
+            // flux existants.
+            QPushButton* addAccountButton = nullptr;
+            QMenu* addAccountMenu = nullptr;
+            if (auto* header = qobject_cast<QWidget*>(box->itemAt(0)->widget()))
+            {
+                if (auto* actions = headerActions(header))
+                {
+                    addAccountButton = new AnimatedButton(QApplication::translate("MainWindow", "Ajouter un compte"), accountsPage);
+                    AnyMCStyle::setButtonVariant(addAccountButton, AnyMCStyle::ButtonVariant::Primary);
+                    addAccountMenu = new QMenu(addAccountButton);
+                    addAccountMenu->addAction(QApplication::translate("MainWindow", "Microsoft"), MainWindow, [MainWindow]() {
+                        auto account = MSALoginDialog::newAccount(
+                            MainWindow, QApplication::translate("MainWindow", "Entrez l'email et le mot de passe de votre compte Microsoft."));
+                        if (account)
+                        {
+                            auto accounts = APPLICATION->accounts();
+                            accounts->addAccount(account);
+                            if (accounts->count() == 1)
+                            {
+                                accounts->setDefaultAccount(account);
+                            }
+                        }
+                    });
+                    addAccountMenu->addAction(QApplication::translate("MainWindow", "Hors ligne"), MainWindow, [MainWindow]() {
+                        if (!APPLICATION->accounts()->drmCheck())
+                        {
+                            CustomMessageBox::selectable(
+                                MainWindow, QApplication::translate("MainWindow", "Erreur"),
+                                QApplication::translate("MainWindow",
+                                                        "Vous devez ajouter un compte Microsoft possédant Minecraft avant "
+                                                        "d'ajouter un compte hors ligne."),
+                                QMessageBox::Warning)
+                                ->exec();
+                            return;
+                        }
+                        auto account = OfflineLoginDialog::newAccount(
+                            MainWindow, QApplication::translate("MainWindow", "Entrez le pseudo souhaité pour votre compte hors ligne."));
+                        if (account)
+                        {
+                            auto accounts = APPLICATION->accounts();
+                            accounts->addAccount(account);
+                            if (accounts->count() == 1)
+                            {
+                                accounts->setDefaultAccount(account);
+                            }
+                        }
+                    });
+                    addAccountMenu->addAction(QApplication::translate("MainWindow", "Authlib Injector"), MainWindow, [MainWindow]() {
+                        if (!APPLICATION->accounts()->drmCheck())
+                        {
+                            CustomMessageBox::selectable(
+                                MainWindow, QApplication::translate("MainWindow", "Erreur"),
+                                QApplication::translate("MainWindow",
+                                                        "Vous devez ajouter un compte Microsoft possédant Minecraft avant "
+                                                        "d'ajouter un compte Authlib Injector."),
+                                QMessageBox::Warning)
+                                ->exec();
+                            return;
+                        }
+                        auto account = LoginDialog::newAccount(
+                            MainWindow,
+                            QApplication::translate("MainWindow",
+                                                    "Entrez l'URL de base Authlib Injector, puis l'email et le mot de passe "
+                                                    "de votre compte."),
+                            AccountType::AuthlibInjector);
+                        if (account)
+                        {
+                            auto accounts = APPLICATION->accounts();
+                            accounts->addAccount(account);
+                            if (accounts->count() == 1)
+                            {
+                                accounts->setDefaultAccount(account);
+                            }
+                        }
+                    });
+                    addAccountButton->setMenu(addAccountMenu);
+                    actions->addWidget(addAccountButton);
+                }
+            }
 
-        // --- Comptes : la gestion reste dans l ecran existant du launcher
-        // (page "accounts" des reglages globaux).
-        auto accountsPage = placeholder("accountsPage", QApplication::translate("MainWindow", "Comptes"));
-        if (auto box = qobject_cast<QVBoxLayout*>(accountsPage->layout()))
-        {
-            auto manage = new QPushButton(QApplication::translate("MainWindow", "Gerer les comptes"), accountsPage);
-            connect(manage, &QPushButton::clicked, MainWindow,
-                    [MainWindow]() { APPLICATION->ShowGlobalSettings(MainWindow, "accounts"); });
-            box->insertWidget(1, manage);
-            auto add = new QPushButton(QApplication::translate("MainWindow", "Ajouter un compte"), accountsPage);
-            connect(add, &QPushButton::clicked, MainWindow,
-                    [MainWindow]() { APPLICATION->ShowGlobalSettings(MainWindow, "accounts"); });
-            box->insertWidget(2, add);
+            // Grille de cartes defilante : zone de defilement + conteneur
+            // 3 colonnes. Les cartes sont placees par refreshAccountCards().
+            accountsScroll = new QScrollArea(accountsPage);
+            accountsScroll->setObjectName(QStringLiteral("accountsScroll"));
+            accountsScroll->setWidgetResizable(true);
+            accountsScroll->setFrameShape(QFrame::NoFrame);
+            accountsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            auto* accountsContainer = new QWidget(accountsScroll);
+            accountsContainer->setObjectName(QStringLiteral("accountsContainer"));
+            accountGrid = new QGridLayout(accountsContainer);
+            accountGrid->setContentsMargins(0, 0, 0, 0);
+            accountGrid->setSpacing(12);
+            accountGrid->setColumnStretch(0, 1);
+            accountGrid->setColumnStretch(1, 1);
+            accountGrid->setColumnStretch(2, 1);
+            accountsScroll->setWidget(accountsContainer);
+            box->addWidget(accountsScroll, 1);
+
+            // Etat vide (spec 5.4) : EmptyState + Ajouter un compte.
+            accountsEmpty = new EmptyState(accountsPage);
+            accountsEmpty->setVisible(false);
+            if (auto* emptyAdd = accountsEmpty->setAction(QApplication::translate("MainWindow", "Ajouter un compte")))
+            {
+                AnyMCStyle::setButtonVariant(emptyAdd, AnyMCStyle::ButtonVariant::Primary);
+                if (addAccountButton)
+                {
+                    connect(emptyAdd, &QPushButton::clicked, addAccountButton, &QPushButton::showMenu);
+                }
+            }
+            box->addWidget(accountsEmpty, 1);
+
+            // Signaux de la liste : resynchronisation legeres (statut /
+            // Actif) ou reconstruction (ajout / suppression).
+            auto* accountList = APPLICATION->accounts().get();
+            connect(accountList, &AccountList::listChanged, MainWindow,
+                    [MainWindow]() { MainWindow->refreshAccountCards(); });
+            connect(accountList, &AccountList::defaultAccountChanged, MainWindow,
+                    [MainWindow]() { MainWindow->refreshAccountCards(); });
+            connect(accountList, &QAbstractItemModel::dataChanged, MainWindow,
+                    [MainWindow](const QModelIndex&, const QModelIndex&) { MainWindow->refreshAccountCards(); });
+
+            MainWindow->refreshAccountCards();
         }
         sectionStack->addWidget(accountsPage);  // Comptes
 
         // --- Parametres : le conteneur existant des reglages globaux ---
         if (auto provider = APPLICATION->globalSettingsProvider())
         {
-            settingsPages = new PageContainer(provider.get(), "launcher", sectionStack);
+            settingsPages = new PageContainer(provider.get(), "launcher",
+                                              sectionStack,
+                                              /* scrollContent = */ true);
             settingsPages->setObjectName(QStringLiteral("settingsPage"));
             // Les pages de reglages ont un sizeHint large (995x947) qui
-            // imposait sa taille a toute la fenetre. La zone defilante rend
-            // la main : la fenetre retrouve une taille normale et le contenu
-            // defile au lieu de deborder.
-            auto settingsScroll = new QScrollArea(sectionStack);
-            settingsScroll->setObjectName(QStringLiteral("settingsScroll"));
-            settingsScroll->setWidget(settingsPages);
-            settingsScroll->setWidgetResizable(true);
-            settingsScroll->setFrameShape(QFrame::NoFrame);
-            sectionStack->addWidget(settingsScroll);  // Parametres
+            // imposait sa taille a toute la fenetre. Le scroll vertical vit
+            // desormais dans PageContainer (colonne de contenu seule) : la
+            // nav des reglages et l'en-tete restent fixes, seule la zone de
+            // contenu défile et la fenetre retrouve une taille normale.
+            // En-tete commun (spec 4.1) au dessus du conteneur : la
+            // grille de titre + sous-titre est identique sur les 5 sections.
+            auto settingsShell = new QWidget(sectionStack);
+            settingsShell->setObjectName(QStringLiteral("settingsShell"));
+            settingsShell->setAttribute(Qt::WA_StyledBackground, true);
+            {
+                QFile pageStyle(":/themes/anymc_pages.qss");
+                if (pageStyle.open(QFile::ReadOnly | QFile::Text))
+                {
+                    settingsShell->setStyleSheet(QString::fromUtf8(pageStyle.readAll()));
+                }
+            }
+            auto shellBox = new QVBoxLayout(settingsShell);
+            shellBox->setContentsMargins(24, 24, 24, 24);
+            shellBox->setSpacing(12);
+            shellBox->addWidget(makeSectionHeader(settingsShell,
+                                                  QApplication::translate("MainWindow", "Paramètres"),
+                                                  QApplication::translate("MainWindow", "Réglages du lanceur et des instances.")));
+            shellBox->addWidget(settingsPages, 1);
+            sectionStack->addWidget(settingsShell);  // Parametres
         }
         else
         {
-            sectionStack->addWidget(placeholder("settingsPage", QApplication::translate("MainWindow", "Paramètres")));
+            sectionStack->addWidget(placeholder("settingsPage", QApplication::translate("MainWindow", "Paramètres"),
+                                                QApplication::translate("MainWindow", "Réglages du lanceur et des instances.")));
         }
 
         shellLayout->addWidget(sectionStack, 1);
@@ -1255,8 +1756,16 @@ public:
             {
                 window->animateSectionChange(int(section));
             }
+            // Accueil : donnees vivantes (compte, recents, etat vide).
+            if (section == AnyMCSidebar::Home)
+            {
+                MainWindow->refreshHome();
+            }
         });
-        sidebarWidget->setCurrentSection(AnyMCSidebar::Instances);
+        // Section d arrivee : Accueil (spec 5.1). setCurrentSection ne fait
+        // que le visuel (sans emit) — la pile sectionStack reste sur la page
+        // 0 = Accueil, donc sidebar et contenu coincident.
+        sidebarWidget->setCurrentSection(AnyMCSidebar::Home);
 
         MainWindow->setCentralWidget(sidebarShell);
 
@@ -1314,6 +1823,14 @@ MainWindow::MainWindow(QWidget* parent)
     // le pied de la sidebar.
     createShellFooter();
 
+    // La barre du haut et la menu bar restent cachées : sans widget visible
+    // porteur, Qt n'active jamais les raccourcis window (Ctrl+N, Ctrl+E,
+    // Ctrl+I...). On attache donc toutes les actions à la fenêtre principale.
+    for (auto* wrapped : std::as_const(ui->all_actions))
+    {
+        addAction(*wrapped);
+    }
+
     // Catalogue AnyMC Packs : recupere au demarrage, rafraichissable a la demande.
     m_packIndex = new PackIndex(this);
     connect(m_packIndex, &PackIndex::packsReady, this, &MainWindow::anyMCPacksReady);
@@ -1355,7 +1872,7 @@ MainWindow::MainWindow(QWidget* parent)
 
         view->setSelectionMode(QAbstractItemView::SingleSelection);
         // FIXME: leaks ListViewDelegate
-        view->setItemDelegate(new ListViewDelegate(this));
+        view->setItemDelegate(new ListViewDelegate(view, this));
         view->setFrameShape(QFrame::NoFrame);
         // do not show ugly blue border on the mac
         view->setAttribute(Qt::WA_MacShowFocusRect, false);
@@ -1394,6 +1911,92 @@ MainWindow::MainWindow(QWidget* parent)
         auto clearSearch = new QShortcut(QKeySequence(Qt::Key_Escape), this);
         connect(clearSearch, &QShortcut::activated, this,
                 &MainWindow::clearInstanceSearch);
+
+        // Filtre : le vide change aussi l'etat vide (pas de rowsInserted).
+        connect(ui->instanceSearch, &QLineEdit::textChanged, this,
+                [this](const QString&) { updateInstanceEmptyState(); });
+    }
+    // Barre d'outils Instances : tri, filtre loader, grille/liste, etat vide
+    // (spec 5.2).
+    {
+        // Tri : source unique = reglage InstSortMode (partage LauncherPage).
+        syncInstanceSortCombo();
+        connect(ui->instanceSortCombo, &QComboBox::currentIndexChanged, this,
+                [this](int index) {
+                    APPLICATION->settings()->set(
+                        "InstSortMode",
+                        ui->instanceSortCombo->itemData(index).toString());
+                    proxymodel->sort(0);
+                });
+
+        // Filtre loader : chargeurs presents dans la liste source.
+        // Warm des profils d'abord (versions/loaders reels), puis remplissage.
+        recomputeInstanceSizes();
+        refillInstanceLoaderFilter();
+        connect(ui->instanceLoaderCombo, &QComboBox::currentIndexChanged, this,
+                [this](int index) {
+                    proxymodel->setLoaderFilter(
+                        ui->instanceLoaderCombo->itemData(index).toString());
+                    updateInstanceEmptyState();
+                });
+
+        // Bascule grille/liste exclusive.
+        auto* modeGroup = new QButtonGroup(this);
+        modeGroup->setExclusive(true);
+        modeGroup->addButton(ui->instanceGridButton);
+        modeGroup->addButton(ui->instanceListButton);
+        connect(ui->instanceGridButton, &QToolButton::toggled, this,
+                [this](bool checked) {
+                    if (checked)
+                    {
+                        view->setViewMode(InstanceViewMode::Grid);
+                    }
+                });
+        connect(ui->instanceListButton, &QToolButton::toggled, this,
+                [this](bool checked) {
+                    if (checked)
+                    {
+                        view->setViewMode(InstanceViewMode::List);
+                    }
+                });
+
+        // Etat vide (spec 5.2) : « Aucune instance » vs « Aucun résultat ».
+        ui->instanceEmpty = new EmptyState(ui->centralWidget);
+        ui->instanceEmpty->setVisible(false);
+        ui->centralLayout->addWidget(ui->instanceEmpty, 1);
+        ui->instanceEmptyCreate = ui->instanceEmpty->setAction(
+            QApplication::translate("MainWindow", "Créer une instance"));
+        connect(ui->instanceEmptyCreate, &QPushButton::clicked, this,
+                [this]() {
+                    QMetaObject::invokeMethod(
+                        this, "on_actionAddInstance_triggered");
+                });
+        ui->instanceEmptyImport = ui->instanceEmpty->addSecondaryAction(
+            QApplication::translate("MainWindow", "Importer un paquet"));
+        connect(ui->instanceEmptyImport, &QPushButton::clicked, this,
+                [this]() { QMetaObject::invokeMethod(this, "addInstance", QString()); });
+
+        connect(proxymodel, &QAbstractItemModel::rowsInserted, this,
+                [this]() { updateInstanceEmptyState(); });
+        connect(proxymodel, &QAbstractItemModel::rowsRemoved, this,
+                [this]() { updateInstanceEmptyState(); });
+        connect(proxymodel, &QAbstractItemModel::modelReset, this,
+                [this]() { updateInstanceEmptyState(); });
+        connect(proxymodel, &QAbstractItemModel::layoutChanged, this,
+                [this]() { updateInstanceEmptyState(); });
+
+        // Tailles sur disque : calcul en arriere-plan, jamais dans le thread
+        // UI (spec 5.2, R4).
+        auto* sourceModel = APPLICATION->instances().get();
+        connect(sourceModel, &QAbstractItemModel::rowsInserted, this, [this]() {
+            recomputeInstanceSizes();
+            refillInstanceLoaderFilter();
+        });
+        connect(sourceModel, &QAbstractItemModel::rowsRemoved, this, [this]() {
+            recomputeInstanceSizes();
+            refillInstanceLoaderFilter();
+        });
+        updateInstanceEmptyState();
     }
     // The cat background
     {
@@ -1461,7 +2064,11 @@ MainWindow::MainWindow(QWidget* parent)
     // est supprimee).
     if (statusBar())
     {
+        accountMenuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        accountMenuButton->setFixedSize(34, 28);
         statusBar()->addPermanentWidget(accountMenuButton);
+        // QWidgetAction::setDefaultWidget laisse le bouton masque.
+        accountMenuButton->show();
     }
 
     // Update the menu when the active account changes.
@@ -1469,6 +2076,9 @@ MainWindow::MainWindow(QWidget* parent)
             this, &MainWindow::defaultAccountChanged);
     connect(APPLICATION->accounts().get(), &AccountList::listChanged, this,
             &MainWindow::repopulateAccountsMenu);
+    // Accueil (spec 5.1) : recents / etat vide suivent la liste d instances.
+    connect(APPLICATION->instances().get(), &InstanceList::instancesChanged,
+            this, &MainWindow::refreshHome);
 
     // Show initial account
     defaultAccountChanged();
@@ -1966,6 +2576,8 @@ void MainWindow::changeActiveAccount()
 void MainWindow::defaultAccountChanged()
 {
     repopulateAccountsMenu();
+    // Accueil (spec 5.1) : le pseudo du compte actif change la bienvenue.
+    refreshHome();
 
     MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
 
@@ -2527,10 +3139,11 @@ void MainWindow::deleteGroup()
     QString groupName = map["group"].toString();
     if (!groupName.isEmpty())
     {
-        auto reply = QMessageBox::question(
+        auto reply = CustomMessageBox::destructive(
             this, tr("Delete group"),
             tr("Are you sure you want to delete the group %1?").arg(groupName),
-            QMessageBox::Yes | QMessageBox::No);
+            tr("Supprimer"))
+            ->exec();
         if (reply == QMessageBox::Yes)
         {
             APPLICATION->instances()->deleteGroup(groupName);
@@ -2552,6 +3165,163 @@ void MainWindow::on_actionViewInstanceFolder_triggered()
 void MainWindow::refreshInstances()
 {
     APPLICATION->instances()->loadList();
+    recomputeInstanceSizes();
+    refillInstanceLoaderFilter();
+    updateInstanceEmptyState();
+}
+
+void MainWindow::syncInstanceSortCombo()
+{
+    // Source unique : le reglage InstSortMode (ecrit aussi par LauncherPage).
+    const QString sortMode =
+        APPLICATION->settings()->get("InstSortMode").toString();
+    const int index = ui->instanceSortCombo->findData(sortMode);
+    ui->instanceSortCombo->blockSignals(true);
+    ui->instanceSortCombo->setCurrentIndex(index >= 0 ? index : 0);
+    ui->instanceSortCombo->blockSignals(false);
+}
+
+void MainWindow::refillInstanceLoaderFilter()
+{
+    auto* model = APPLICATION->instances().get();
+    QList<InstanceQuery::Entry> entries;
+    for (int row = 0; row < model->rowCount(); ++row)
+    {
+        QModelIndex index = model->index(row, 0);
+        InstanceQuery::Entry entry;
+        entry.id = index.data(InstanceList::InstanceIDRole).toString();
+        entry.name = index.data().toString();
+        entry.group = index.data(InstanceList::GroupRole).toString();
+        auto instance = static_cast<BaseInstance*>(
+            index.data(InstanceList::InstancePointerRole).value<void*>());
+        entry.loader = instance ? InstanceMeta::loaderLabel(instance)
+                                : QString();
+        entries.append(entry);
+    }
+
+    // Un item par chargeur reel : jamais de libelle compose « A + B ».
+    QStringList loaders;
+    const auto labels = InstanceQuery::availableLoaders(entries);
+    for (const QString& label : labels)
+    {
+        const QStringList parts =
+            label.split(QStringLiteral(" + "), Qt::SkipEmptyParts);
+        for (const QString& part : parts)
+        {
+            bool seen = false;
+            for (const QString& existing : std::as_const(loaders))
+            {
+                if (existing.compare(part, Qt::CaseInsensitive) == 0)
+                {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen)
+            {
+                loaders.append(part);
+            }
+        }
+    }
+
+    const QString current = ui->instanceLoaderCombo->currentData().toString();
+    ui->instanceLoaderCombo->blockSignals(true);
+    ui->instanceLoaderCombo->clear();
+    ui->instanceLoaderCombo->addItem(
+        QApplication::translate("MainWindow", "Tous"), QString());
+    for (const QString& loader : std::as_const(loaders))
+    {
+        ui->instanceLoaderCombo->addItem(loader, loader);
+    }
+    const int restore = ui->instanceLoaderCombo->findData(current);
+    ui->instanceLoaderCombo->setCurrentIndex(restore >= 0 ? restore : 0);
+    ui->instanceLoaderCombo->blockSignals(false);
+    if (restore < 0 && !current.isEmpty())
+    {
+        // Le chargeur filtre a disparu : on retombe sur « Tous ».
+        proxymodel->setLoaderFilter(QString());
+    }
+}
+
+void MainWindow::recomputeInstanceSizes()
+{
+    auto* model = APPLICATION->instances().get();
+    QList<QPair<QString, QString>> targets;
+    QList<BaseInstance*> instances;
+    for (int row = 0; row < model->rowCount(); ++row)
+    {
+        QModelIndex index = model->index(row, 0);
+        auto instance = static_cast<BaseInstance*>(
+            index.data(InstanceList::InstancePointerRole).value<void*>());
+        if (instance)
+        {
+            instances.append(instance);
+            targets.append(
+                qMakePair(instance->id(), instance->instanceRoot()));
+        }
+    }
+    // Profils composants : une passe hors paint, puis lecture en cache.
+    InstanceMeta::warmProfiles(instances);
+
+    // Parsage du disque hors du thread UI (R4) : le tri Taille applique les
+    // valeurs quand elles arrivent.
+    auto future = QtConcurrent::run([targets]() {
+        QHash<QString, qint64> sizes;
+        for (const auto& target : targets)
+        {
+            sizes.insert(target.first,
+                         InstanceMeta::directorySize(target.second));
+        }
+        return sizes;
+    });
+    future.then(this, [this](QHash<QString, qint64> sizes) {
+        if (proxymodel)
+        {
+            proxymodel->setSizes(sizes);
+        }
+    });
+}
+
+void MainWindow::updateInstanceEmptyState()
+{
+    if (!ui->instanceEmpty || !proxymodel)
+    {
+        return;
+    }
+    const bool hasRows = proxymodel->rowCount() > 0;
+    view->setVisible(hasRows);
+    ui->instanceEmpty->setVisible(!hasRows);
+    if (hasRows)
+    {
+        return;
+    }
+
+    const bool filtered =
+        !ui->instanceSearch->text().trimmed().isEmpty() ||
+        !ui->instanceLoaderCombo->currentData().toString().isEmpty();
+    if (filtered)
+    {
+        ui->instanceEmpty->setIcon(
+            APPLICATION->getThemedIcon(QStringLiteral("magnifyingglass")));
+        ui->instanceEmpty->setTitle(
+            QApplication::translate("MainWindow", "Aucun résultat"));
+        ui->instanceEmpty->setSubtitle(QApplication::translate(
+            "MainWindow", "Aucune instance ne correspond à votre recherche."));
+        ui->instanceEmptyCreate->setVisible(false);
+        ui->instanceEmptyImport->setVisible(false);
+    }
+    else
+    {
+        ui->instanceEmpty->setIcon(
+            APPLICATION->getThemedIcon(QStringLiteral("instances")));
+        ui->instanceEmpty->setTitle(
+            QApplication::translate("MainWindow", "Aucune instance"));
+        ui->instanceEmpty->setSubtitle(QApplication::translate(
+            "MainWindow",
+            "Créez votre première instance ou importez un paquet."));
+        ui->instanceEmptyCreate->setVisible(true);
+        ui->instanceEmptyImport->setVisible(true);
+    }
 }
 
 void MainWindow::on_actionViewCentralModsFolder_triggered()
@@ -2594,6 +3364,9 @@ void MainWindow::globalSettingsClosed()
     APPLICATION->instances()->loadList();
     proxymodel->invalidate();
     proxymodel->sort(0);
+    // Le reglage InstSortMode peut avoir change : resynchronise la combo.
+    syncInstanceSortCombo();
+    refillInstanceLoaderFilter();
     updateMainToolBar();
     updateToolsMenu();
     updateStatusCenter();
@@ -2663,28 +3436,26 @@ void MainWindow::on_actionDeleteInstance_triggered()
     auto inst = m_selectedInstance;
     auto id = inst->id();
 
-    auto response = CustomMessageBox::selectable(
+    auto response = CustomMessageBox::destructive(
                         this, tr("CAREFUL!"),
-                        tr("About to delete: %1\nThis instance will be "
-                           "trashed.\nYou can recover the instance from the "
-                           "system trashbin.\n\nAre you sure?")
+                        tr("Attention : suppression de %1\nCette instance sera "
+                           "mise à la corbeille.\nVous pourrez la restaurer "
+                           "depuis la corbeille système.\n\nÊtes-vous sûr ?")
                             .arg(inst->name()),
-                        QMessageBox::Warning,
-                        QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                        tr("Supprimer"))
                         ->exec();
     if (response == QMessageBox::Yes)
     {
         if (!APPLICATION->instances()->trashInstance(id))
         {
-            response = CustomMessageBox::selectable(
+            response = CustomMessageBox::destructive(
                            this, tr("CAREFUL!"),
-                           tr("About to delete: %1\nNo suitable system "
-                              "trashbin was found.\nThe instance will now be "
-                              "deleted. This is PERMANENT, and you CANNOT get "
-                              "your data back.\n\nAre you sure?")
+                           tr("Attention : suppression de %1\nAucune corbeille "
+                              "système disponible.\nL'instance va maintenant être "
+                              "supprimée. Cette action est DÉFINITIVE.\n\n"
+                              "Êtes-vous sûr ?")
                                .arg(inst->name()),
-                           QMessageBox::Warning,
-                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                           tr("Supprimer"))
                            ->exec();
             if (response == QMessageBox::Yes)
             {
@@ -2842,28 +3613,27 @@ void MainWindow::taskEnd()
     sender->deleteLater();
 }
 
-void MainWindow::startTask(Task* task)
+void MainWindow::startTask(Task* task, const QString& title)
 {
     connect(task, &Task::succeeded, this, &MainWindow::taskEnd);
     connect(task, &Task::failed, this, &MainWindow::taskEnd);
+    if (m_taskFeedback)
+    {
+        QString label = title;
+        if (label.isEmpty())
+        {
+            label = task->objectName();
+        }
+        if (label.isEmpty())
+        {
+            // describe() est prive dans Task : le nom de classe complet
+            // (metaObject) suffit comme libelle de repli affichable.
+            label = QString::fromLatin1(task->metaObject()->className());
+        }
+        // Le suivi pilote l indicateur de taches (popover) et les toasts.
+        m_taskFeedback->track(task, label);
+    }
     task->start();
-    addDownloadEntry(task);
-}
-
-void MainWindow::addDownloadEntry(Task* task)
-{
-    if (!ui->downloadList || !task)
-    {
-        return;
-    }
-    m_downloadEntries.append(task);
-    auto row = new DownloadRow(task, ui->downloadList);
-    ui->downloadListLayout->addWidget(row);
-    if (task->isFinished())
-    {
-        // Les entrees terminees restent visibles mais discretes.
-        row->setDisabled(true);
-    }
 }
 
 void MainWindow::instanceChanged(const QModelIndex& current,
@@ -2989,18 +3759,26 @@ void MainWindow::createShellFooter()
         ui->foldersMenuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
         ui->foldersMenuButton->setFixedSize(34, 28);
         bar->addWidget(ui->foldersMenuButton);
+        // QWidgetAction::setDefaultWidget laisse le bouton masque : sans
+        // show() explicite, la barre d'etat ne l'affiche jamais.
+        ui->foldersMenuButton->show();
     }
     if (ui->helpMenuButton)
     {
         ui->helpMenuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
         ui->helpMenuButton->setFixedSize(34, 28);
         bar->addWidget(ui->helpMenuButton);
+        ui->helpMenuButton->show();
     }
-    if (accountMenuButton)
+    // Le bouton de comptes est cree plus tard dans setupUi et stylé la-bas
+    // (QWidgetAction::setDefaultWidget le masque, show() requis).
+
+    // Indicateur de taches actives (spec 4.1) : pastille + compteur, clic
+    // -> popover des taches. Meme modele que l indicateur de la sidebar.
+    if (m_taskFeedback)
     {
-        accountMenuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        accountMenuButton->setFixedSize(34, 28);
-        bar->addPermanentWidget(accountMenuButton);
+        auto* tasks = new TaskIndicator(m_taskFeedback, this);
+        bar->addPermanentWidget(tasks);
     }
 }
 
@@ -3018,6 +3796,147 @@ void MainWindow::animateSectionChange(int index)
     {
         ui->sectionStack->setCurrentIndex(index);
     }
+    // Le rendu de la page fraichement montree doit etre redemande : sans
+    // cela, le contenu ajoute avant son premier affichage (cartes du
+    // catalogue) peut rester non peint.
+    QTimer::singleShot(50, this, [this]() {
+        if (auto* page = ui->sectionStack->currentWidget())
+        {
+            page->update();
+            const auto children = page->findChildren<QWidget*>();
+            for (auto* child : children)
+            {
+                child->update();
+            }
+        }
+    });
+}
+
+// Accueil (spec 5.1) : bienvenue, visibilite des blocs, recents.
+void MainWindow::refreshHome()
+{
+    if (!ui->homeWelcome || !ui->playCard)
+    {
+        return;
+    }
+    if (m_selectedInstance)
+    {
+        // Dernier lancement / badges de la carte principale.
+        ui->playCard->setInstance(m_selectedInstance.get());
+    }
+
+    // Bienvenue : pseudo du compte actif + date du jour (secondaire).
+    auto account = APPLICATION->accounts()->defaultAccount();
+    if (account && !account->profileName().isEmpty())
+    {
+        ui->homeWelcome->setText(tr("Bonjour, %1").arg(account->profileName()));
+    }
+    else
+    {
+        ui->homeWelcome->setText(tr("Bonjour"));
+    }
+    // Marge de securite : le sizeHint sous-estime le rendu reel (police QSS
+    // appliquee apres) -> le pseudo etait coupe ("SteveTes"). Differe : au
+    // moment du rafraichissement, le style QSS n est pas encore applique et
+    // la metrique serait calculee sur la police par defaut.
+    QTimer::singleShot(0, this, [this]() {
+        ui->homeWelcome->setMinimumWidth(
+            QFontMetrics(ui->homeWelcome->font()).horizontalAdvance(ui->homeWelcome->text()) + 12);
+    });
+    ui->homeDate->setText(
+        QLocale::system().toString(QDate::currentDate(), QLocale::LongFormat));
+    // Meme marge que homeWelcome : metrique reelle, sinon la date est coupe.
+    QTimer::singleShot(0, this, [this]() {
+        ui->homeDate->setMinimumWidth(
+            QFontMetrics(ui->homeDate->font()).horizontalAdvance(ui->homeDate->text()) + 12);
+    });
+
+    auto instances = APPLICATION->instances();
+    const bool hasInstances = instances && instances->count() > 0;
+    ui->playCard->setVisible(hasInstances);
+    ui->homeShortcuts->setVisible(hasInstances);
+    ui->homeEmpty->setVisible(!hasInstances);
+    ui->homeEmptyLink->setVisible(!hasInstances);
+    ui->homeRecents->setVisible(false);
+    if (!hasInstances)
+    {
+        return;
+    }
+
+    // Recents : jusqu a 3 instances deja lancees, plus recentes d abord.
+    QList<InstancePtr> recent;
+    for (int i = 0; i < instances->count(); ++i)
+    {
+        auto inst = instances->at(i);
+        if (inst && inst->lastLaunch() > 0)
+        {
+            recent << inst;
+        }
+    }
+    std::sort(recent.begin(), recent.end(),
+              [](const InstancePtr& a, const InstancePtr& b) {
+                  return a->lastLaunch() > b->lastLaunch();
+              });
+    recent = recent.mid(0, 3);
+
+    while (ui->homeRecentsRow->count() > 0)
+    {
+        auto* item = ui->homeRecentsRow->takeAt(0);
+        if (auto* widget = item->widget())
+        {
+            widget->deleteLater();
+        }
+        delete item;
+    }
+    if (recent.isEmpty())
+    {
+        return;
+    }
+    ui->homeRecents->setVisible(true);
+
+    for (const auto& inst : recent)
+    {
+        auto* button = new QPushButton(ui->homeRecents);
+        button->setObjectName(QStringLiteral("recentCard"));
+        // Expanding : la carte occupe la place libre de la rangee au lieu de
+        // rester ecrasee sur son sizeHint (le wordWrap l etait reduit a la
+        // largeur d un mot, le texte etait coupe).
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        // QPushButton n'interprete pas le HTML : contenu via QLabel riche.
+        auto* row = new QHBoxLayout(button);
+        row->setContentsMargins(0, 0, 0, 0);
+        row->setSpacing(10);
+        auto* iconLabel = new QLabel(button);
+        iconLabel->setPixmap(
+            APPLICATION->icons()->getIcon(inst->iconKey()).pixmap(32, 32));
+        auto* textLabel = new QLabel(button);
+        textLabel->setTextFormat(Qt::RichText);
+        const QString title = inst->name().toHtmlEscaped();
+        const QString meta = inst->getStatusbarDescription().toHtmlEscaped();
+        // Hiérarchie via gras (couleurs : QSS seulement, regle R3).
+        textLabel->setText(QStringLiteral("<b>%1</b><br/>%2").arg(title, meta));
+        row->addWidget(iconLabel);
+        row->addWidget(textLabel, 1);
+        button->setToolTip(tr("Clic : s\u00e9lectionner \u2022 double clic : lancer"));
+        // Pas de largeur mini forcee : elle cumulait (340 x N cartes) et
+        // bloquait le redimensionnement de la fenetre. Le texte passe en
+        // wrap : pas de coupe, largeur preferee preservee (sizeHint).
+        textLabel->setWordWrap(true);
+        // Clic = selection, double clic = lancement (spec 5.1).
+        auto timer = std::make_shared<QElapsedTimer>();
+        const QString id = inst->id();
+        connect(button, &QPushButton::clicked, this, [this, timer, id]() {
+            const bool doubleClick = timer->isValid() && timer->elapsed() < 400;
+            setSelectedInstanceById(id);
+            if (doubleClick)
+            {
+                launchSelectedInstance();
+            }
+            timer->restart();
+        });
+        ui->homeRecentsRow->addWidget(button);
+    }
+    // Pas de stretch : les cartes Expanding se partagent toute la largeur.
 }
 
 void MainWindow::reloadAnyMCPacks()
@@ -3038,50 +3957,332 @@ void MainWindow::anyMCPacksReady(const QVector<AnyMCPack>& packs)
     {
         ui->m_packStatus->clear();
     }
-    if (!ui->packContainer)
+    if (!ui->packContainer || !ui->packGrid || !ui->featuredLayout)
     {
         return;
     }
 
-    auto layout = ui->packContainer->layout();
-    while (auto item = layout->takeAt(0))
+    // Vider les deux emplacements (grille + A la une) : les cartes sont
+    // recrrees a chaque chargement de catalogue.
+    while (auto item = ui->packGrid->takeAt(0))
+    {
+        delete item->widget();
+        delete item;
+    }
+    while (auto item = ui->featuredLayout->takeAt(0))
     {
         delete item->widget();
         delete item;
     }
     ui->m_packCards.clear();
+    m_anyMCPacks = packs;
 
     for (const auto& pack : packs)
     {
         auto card = new PackCard(pack, ui->packContainer);
-        connect(card, &PackCard::installRequested, this, [this](const AnyMCPack& pack) {
+        connect(card, &PackCard::installRequested, this, [this, card](const AnyMCPack& pack) {
+            // Etats transitoires (en cours / echec) pilotes par la carte :
+            // l etat persiste (PackInstallState) n est mis a jour qu apres succes.
+            card->setBusy(true);
             auto task = new AnyMCPackInstallTask(pack, this);
-            connect(task, &Task::failed, this, [](const QString& reason) {
-                CustomMessageBox::selectable(nullptr, tr("Erreur"), reason, QMessageBox::Critical)->show();
+            connect(task, &Task::progress, card, &PackCard::setProgress);
+            connect(task, &Task::failed, this, [card](const QString& reason) {
+                // Le toast d echec est emis par TaskFeedbackModel (finished).
+                card->setInstallFailed(reason);
             });
-            connect(task, &Task::succeeded, this, [this, task]() {
-                CustomMessageBox::selectable(
-                    nullptr, tr("Installation terminee"),
-                    tr("%1 fichiers installes dans l'instance %2.").arg(task->installedFiles().size()).arg(task->instanceId()),
-                    QMessageBox::Information)->show();
+            connect(task, &Task::succeeded, this, [this, card]() {
+                card->setBusy(false);
+                refreshPackStates();
+                refreshInstances();
+                // Le toast de succes est emis par TaskFeedbackModel (finished).
             });
-            startTask(task);
+            startTask(task, tr("Installation de %1").arg(pack.name));
         });
-        layout->addWidget(card);
         ui->m_packCards.append(card);
     }
-    if (auto box = qobject_cast<QVBoxLayout*>(layout))
+
+    // Filtres alimentes par le catalogue : valeurs distinctes triees,
+    // aucune valeur inventee (spec 5.3).
+    auto fillFilter = [](QComboBox* box, QStringList values, const QString& allLabel) {
+        if (!box)
+        {
+            return;
+        }
+        const QString previous = box->currentData().toString();
+        values.sort();
+        values.removeDuplicates();
+        box->clear();
+        box->addItem(allLabel, QString());
+        for (const auto& value : values)
+        {
+            box->addItem(value, value);
+        }
+        const int restore = box->findData(previous);
+        box->setCurrentIndex(restore >= 0 ? restore : 0);
+    };
+    QStringList versions;
+    QStringList loaders;
+    QStringList types;
+    for (const auto& pack : packs)
     {
-        box->addStretch(1);
+        versions << pack.minecraftVersion;
+        loaders << pack.loader;
+        types << pack.packageType;
+    }
+    fillFilter(ui->packFilterVersion, versions, tr("Toutes les versions"));
+    fillFilter(ui->packFilterLoader, loaders, tr("Tous les loaders"));
+    fillFilter(ui->packFilterType, types, tr("Tous les types"));
+
+    applyPackFilters();
+    // Afficher l etat persiste (Installé / Mettre à jour) des la creation
+    // des cartes, pas seulement apres un succes d installation.
+    refreshPackStates();
+}
+
+void MainWindow::applyPackFilters()
+{
+    if (!ui->packGrid || !ui->featuredLayout || !ui->packScroll || !ui->packEmpty || !ui->featuredBlock)
+    {
+        return;
+    }
+
+    // Retirer les cartes des layouts sans les detruire : elles sont
+    // repositionnees ci-dessous (grille ou A la une).
+    while (auto item = ui->packGrid->takeAt(0))
+    {
+        delete item;
+    }
+    while (auto item = ui->featuredLayout->takeAt(0))
+    {
+        delete item;
+    }
+
+    const QString needle = ui->packSearch ? ui->packSearch->text().trimmed() : QString();
+    const QString version = ui->packFilterVersion ? ui->packFilterVersion->currentData().toString() : QString();
+    const QString loader = ui->packFilterLoader ? ui->packFilterLoader->currentData().toString() : QString();
+    const QString type = ui->packFilterType ? ui->packFilterType->currentData().toString() : QString();
+
+    QVector<PackCard*> visible;
+    for (auto card : ui->m_packCards)
+    {
+        const auto& pack = card->pack();
+        if (!needle.isEmpty() && !pack.name.contains(needle, Qt::CaseInsensitive))
+        {
+            continue;
+        }
+        if (!version.isEmpty() && pack.minecraftVersion != version)
+        {
+            continue;
+        }
+        if (!loader.isEmpty() && pack.loader != loader)
+        {
+            continue;
+        }
+        if (!type.isEmpty() && pack.packageType != type)
+        {
+            continue;
+        }
+        visible.append(card);
+    }
+
+    if (visible.isEmpty())
+    {
+        ui->featuredBlock->setVisible(false);
+        ui->packScroll->setVisible(false);
+        ui->packEmpty->setVisible(true);
+        ui->packEmpty->clearAction();
+        ui->packEmpty->clearSecondaryAction();
+        if (m_anyMCPacks.isEmpty())
+        {
+            ui->packEmpty->setIcon(APPLICATION->getThemedIcon(QStringLiteral("paquet")));
+            ui->packEmpty->setTitle(tr("Aucun pack disponible"));
+            ui->packEmpty->setSubtitle(tr("Le catalogue AnyMC Packs est vide."));
+        }
+        else
+        {
+            ui->packEmpty->setIcon(APPLICATION->getThemedIcon(QStringLiteral("magnifyingglass")));
+            ui->packEmpty->setTitle(tr("Aucun pack ne correspond"));
+            ui->packEmpty->setSubtitle(tr("Modifiez la recherche ou les filtres."));
+        }
+        return;
+    }
+
+    ui->packEmpty->setVisible(false);
+    ui->featuredBlock->setVisible(true);
+    ui->packScroll->setVisible(true);
+
+    // 1re carte visible : « A la une » (large). Le reste : grille 3 colonnes.
+    auto* featured = visible.first();
+    ui->featuredLayout->addWidget(featured);
+    featured->show();
+    for (int i = 1; i < visible.size(); ++i)
+    {
+        auto* card = visible[i];
+        ui->packGrid->addWidget(card, (i - 1) / 3, (i - 1) % 3);
+        card->show();
+    }
+
+    // La page Decouvrir peut etre cachee : activer les layouts pour que les
+    // cartes soient peintes des leur premier affichage.
+    ui->packGrid->activate();
+    ui->featuredLayout->activate();
+    if (ui->packScroll->parentWidget() && ui->packScroll->parentWidget()->layout())
+    {
+        ui->packScroll->parentWidget()->layout()->activate();
+    }
+}
+
+void MainWindow::refreshPackStates()
+{
+    if (ui->m_packCards.isEmpty())
+    {
+        return;
+    }
+    AnyMC::PackInstallState state(APPLICATION->settings());
+    for (int i = 0; i < ui->m_packCards.size() && i < m_anyMCPacks.size(); ++i)
+    {
+        const auto& pack = m_anyMCPacks[i];
+        auto card = ui->m_packCards[i];
+        // Etats transitoires (installation en cours / echec + retry) : la
+        // carte les pilote, ne pas les ecraser depuis l etat persiste.
+        if (card->isBusy() || card->hasFailed())
+        {
+            continue;
+        }
+        const auto status = state.statusFor(pack.id, pack.version);
+        switch (status)
+        {
+            case AnyMC::PackInstallState::Status::Installed:
+                card->setInstallStatus(PackCard::InstallStatus::Installed, pack.version);
+                break;
+            case AnyMC::PackInstallState::Status::UpdateAvailable:
+                card->setInstallStatus(PackCard::InstallStatus::UpdateAvailable, state.installedVersion(pack.id));
+                break;
+            case AnyMC::PackInstallState::Status::NotInstalled:
+            default:
+                card->setInstallStatus(PackCard::InstallStatus::NotInstalled, QString());
+                break;
+        }
+    }
+}
+
+void MainWindow::refreshAccountCards()
+{ if (!ui->accountGrid || !ui->accountsEmpty || !ui->accountsScroll)
+    {
+        return;
+    }
+    const auto accounts = APPLICATION->accounts();
+
+    // Mise a jour sur place : memes comptes dans le meme ordre -> rafraichir
+    // badge Actif / statut / boutons sans reconstruire les cartes.
+    if (ui->m_accountCards.size() == accounts->count())
+    {
+        bool same = true;
+        for (int i = 0; i < accounts->count(); ++i)
+        {
+            if (ui->m_accountCards[i]->account().get() != accounts->at(i).get())
+            {
+                same = false;
+                break;
+            }
+        }
+        if (same)
+        {
+            for (auto* card : ui->m_accountCards)
+            {
+                card->refresh();
+            }
+            return;
+        }
+    }
+
+    // Reconstruction : retrait sans destruction immediate (deleteLater) pour
+    // ne pas supprimer l emetteur pendant l execution de son slot (cas
+    // Supprimer -> listChanged synchrone).
+    while (auto item = ui->accountGrid->takeAt(0))
+    {
+        if (auto* widget = item->widget())
+        {
+            widget->hide();
+            widget->deleteLater();
+        }
+        delete item;
+    }
+    ui->m_accountCards.clear();
+
+    const bool isEmpty = accounts->count() == 0;
+    ui->accountsScroll->setVisible(!isEmpty);
+    ui->accountsEmpty->setVisible(isEmpty);
+    if (isEmpty)
+    {
+        ui->accountsEmpty->setIcon(APPLICATION->getThemedIcon(QStringLiteral("noaccount")));
+        ui->accountsEmpty->setTitle(tr("Aucun compte"));
+        ui->accountsEmpty->setSubtitle(tr("Ajoutez un compte Microsoft ou hors ligne pour lancer Minecraft."));
+        return;
+    }
+
+    for (int i = 0; i < accounts->count(); ++i)
+    {
+        const auto account = accounts->at(i);
+        auto* card = new AccountCard(account, ui->accountGrid->parentWidget());
+        connect(card, &AccountCard::activateRequested, this, [account]() {
+            APPLICATION->accounts()->setDefaultAccount(account);
+        });
+        connect(card, &AccountCard::editRequested, this, [this]() {
+            // Modification : ecran de gestion existant (page Comptes des
+            // reglages) — il n y a pas d editeur de compte dans le backend.
+            APPLICATION->ShowGlobalSettings(this, "accounts");
+        });
+        connect(card, &AccountCard::removeRequested, this, [this, account]() {
+            const auto response = CustomMessageBox::destructive(
+                                      this, tr("Supprimer le compte ?"),
+                                      tr("Le compte %1 sera retiré du lanceur.\n\nÊtes-vous sûr ?").arg(account->profileName()),
+                                      tr("Supprimer"))
+                                      ->exec();
+            if (response != QMessageBox::Yes)
+            {
+                return;
+            }
+            const auto list = APPLICATION->accounts();
+            for (int row = 0; row < list->count(); ++row)
+            {
+                if (list->at(row).get() == account.get())
+                {
+                    list->removeAccount(list->index(row, 0));
+                    break;
+                }
+            }
+        });
+        ui->accountGrid->addWidget(card, i / 3, i % 3);
+        ui->m_accountCards.append(card);
     }
 }
 
 void MainWindow::anyMCPacksFailed(const QString& reason)
 {
+    if (!ui->packEmpty)
+    {
+        if (ui->m_packStatus)
+        {
+            ui->m_packStatus->setText(reason);
+        }
+        return;
+    }
+    // Spec 5.3 : catalogue injoignable -> etat vide + action Reessayer.
     if (ui->m_packStatus)
     {
-        ui->m_packStatus->setText(reason);
+        ui->m_packStatus->clear();
     }
+    ui->featuredBlock->setVisible(false);
+    ui->packScroll->setVisible(false);
+    ui->packEmpty->setVisible(true);
+    ui->packEmpty->clearAction();
+    ui->packEmpty->clearSecondaryAction();
+    ui->packEmpty->setIcon(APPLICATION->getThemedIcon(QStringLiteral("connexion")));
+    ui->packEmpty->setTitle(tr("Catalogue indisponible"));
+    ui->packEmpty->setSubtitle(reason);
+    auto* retry = ui->packEmpty->setAction(tr("Réessayer"));
+    connect(retry, &QPushButton::clicked, this, &MainWindow::reloadAnyMCPacks);
 }
 
 void MainWindow::selectionBad()
@@ -3175,6 +4376,8 @@ void MainWindow::refreshCurrentInstance(bool /*running*/)
 {
     auto current = view->selectionModel()->currentIndex();
     instanceChanged(current, current);
+    // Accueil : dernier lancement / recents apres un lancement (spec 5.1).
+    refreshHome();
 }
 
 #include "moc_MainWindow.cpp"

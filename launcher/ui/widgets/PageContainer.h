@@ -58,7 +58,8 @@ class PageContainer : public QWidget, public BasePageContainer
     Q_OBJECT
 public:
     explicit PageContainer(BasePageProvider* pageProvider,
-                           QString defaultId = QString(), QWidget* parent = 0);
+                           QString defaultId = QString(), QWidget* parent = 0,
+                           bool scrollContent = false);
     virtual ~PageContainer()
     {
     }
@@ -118,4 +119,6 @@ private:
     QLabel* m_header;
     IconLabel* m_iconHeader;
     QGridLayout* m_layout;
+    // Scroll vertical du contenu seul : nav et titre restent fixes (spec 5.5).
+    bool m_scrollContent = false;
 };

@@ -29,7 +29,7 @@
       <bool>true</bool>
      </property>
      <property name="title">
-      <string>&amp;Custom Commands</string>
+      <string>&amp;Commandes personnalisées</string>
      </property>
      <property name="checkable">
       <bool>true</bool>
@@ -41,7 +41,7 @@
       <item row="2" column="0">
        <widget class="QLabel" name="labelPostExitCmd">
         <property name="text">
-         <string>P&amp;ost-exit command:</string>
+         <string>Commande de fin de &amp;session :</string>
         </property>
         <property name="buddy">
          <cstring>postExitCmdTextBox</cstring>
@@ -54,7 +54,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="labelPreLaunchCmd">
         <property name="text">
-         <string>&amp;Pre-launch command:</string>
+         <string>Commande de &amp;lancement :</string>
         </property>
         <property name="buddy">
          <cstring>preLaunchCmdTextBox</cstring>
@@ -67,7 +67,7 @@
       <item row="1" column="0">
        <widget class="QLabel" name="labelWrapperCmd">
         <property name="text">
-         <string>&amp;Wrapper command:</string>
+         <string>Commande &amp;intermédiaire :</string>
         </property>
         <property name="buddy">
          <cstring>wrapperCmdTextBox</cstring>
@@ -83,7 +83,7 @@
    <item>
     <widget class="QLabel" name="labelCustomCmdsDescription">
      <property name="text">
-      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Pre-launch command runs before the instance launches and post-exit command runs after it exits.&lt;/p&gt;&lt;p&gt;Both will be run in the launcher's working folder with extra environment variables:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;$INST_NAME - Name of the instance&lt;/li&gt;&lt;li&gt;$INST_ID - ID of the instance (its folder name)&lt;/li&gt;&lt;li&gt;$INST_DIR - absolute path of the instance&lt;/li&gt;&lt;li&gt;$INST_MC_DIR - absolute path of Minecraft&lt;/li&gt;&lt;li&gt;$INST_JAVA - Java binary used for launch&lt;/li&gt;&lt;li&gt;$INST_JAVA_ARGS - command-line parameters used for launch (warning: will not work correctly if arguments contain spaces)&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Wrapper command allows launching using an extra wrapper program (like 'optirun' on Linux)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;La commande de lancement s'exécute avant le démarrage de l'instance et la commande de fin de session après sa sortie.&lt;/p&gt;&lt;p&gt;Les deux s'exécutent dans le dossier de travail du lanceur avec des variables d'environnement supplémentaires :&lt;/p&gt;&lt;ul&gt;&lt;li&gt;$INST_NAME - Nom de l'instance&lt;/li&gt;&lt;li&gt;$INST_ID - ID de l'instance (nom de son dossier)&lt;/li&gt;&lt;li&gt;$INST_DIR - chemin absolu de l'instance&lt;/li&gt;&lt;li&gt;$INST_MC_DIR - chemin absolu de Minecraft&lt;/li&gt;&lt;li&gt;$INST_JAVA - binaire Java utilisé pour le lancement&lt;/li&gt;&lt;li&gt;$INST_JAVA_ARGS - paramètres de ligne de commande du lancement (avertissement : ne fonctionne pas correctement si les arguments contiennent des espaces)&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;La commande intermédiaire permet de lancer via un programme externe (comme 'optirun' sous Linux)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>

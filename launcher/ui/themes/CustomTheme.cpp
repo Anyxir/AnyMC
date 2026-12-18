@@ -188,35 +188,72 @@ CustomTheme::CustomTheme(ITheme* baseTheme, QString folder)
         m_palette = fadeInactive(m_palette, m_fadeAmount, m_fadeColor);
     }
 
+    // themeStyle.css est une copie de la feuille embarquee ecrite au premier
+    // lancement : sans methode de rafraichissement, une mise a jour du launcher
+    // ne s applique jamais (la copie perimee ecrase le design system, R3).
+    // Sidecar themeStyle.base.css = copie de reference : si l utilisateur n a
+    // pas modifie themeStyle.css, on re-adopte la feuille embarquee courante.
     auto cssFilePath = FS::PathCombine(path, styleFile);
+    auto baseCssPath = FS::PathCombine(path, "themeStyle.base.css");
+    const QString embeddedCss = baseTheme->appStyleSheet();
+
+    QString fileCss;
+    bool hasFileCss = false;
     QFileInfo info(cssFilePath);
     if (info.isFile())
     {
         try
         {
-            // TODO: validate css?
-            m_styleSheet = QString::fromUtf8(FS::read(cssFilePath));
+            fileCss = QString::fromUtf8(FS::read(cssFilePath));
+            hasFileCss = true;
         }
         catch (const Exception& e)
         {
             qWarning() << "Couldn't load css:" << e.cause() << "from"
                        << cssFilePath;
-            m_styleSheet = baseTheme->appStyleSheet();
         }
     }
-    else
+
+    QString sidecarCss;
+    bool hasSidecar = false;
+    QFileInfo sideInfo(baseCssPath);
+    if (sideInfo.isFile())
     {
-        qDebug() << "No theme css present.";
-        m_styleSheet = baseTheme->appStyleSheet();
         try
         {
-            FS::write(cssFilePath, m_styleSheet.toUtf8());
+            sidecarCss = QString::fromUtf8(FS::read(baseCssPath));
+            hasSidecar = true;
         }
         catch (const Exception& e)
         {
-            qWarning() << "Couldn't write css:" << e.cause() << "to"
-                       << cssFilePath;
+            qWarning() << "Couldn't read css sidecar:" << e.cause() << "from"
+                       << baseCssPath;
         }
+    }
+
+    // Edition utilisateur detectee uniquement si la copie differe du sidecar :
+    // dans ce cas l override est preserve tel quel.
+    const bool userEdited =
+        hasFileCss && hasSidecar && fileCss != sidecarCss;
+    if (userEdited)
+    {
+        m_styleSheet = fileCss;
+        qDebug() << "Theme css modifie par l utilisateur, override preserve.";
+        return;
+    }
+
+    // Copie non modifiee (ou fichier legacy sans sidecar) : adopter la feuille
+    // embarquee courante et synchroniser les deux fichiers.
+    m_styleSheet = embeddedCss;
+    try
+    {
+        FS::write(cssFilePath, m_styleSheet.toUtf8());
+        FS::write(baseCssPath, m_styleSheet.toUtf8());
+    }
+    catch (const Exception& e)
+    {
+        qWarning() << "Couldn't write css:" << e.cause() << "to"
+                   << cssFilePath;
     }
 }
 

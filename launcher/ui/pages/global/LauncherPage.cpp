@@ -57,6 +57,7 @@
 
 #include <FileSystem.h>
 #include "Application.h"
+#include "ui/pages/global/SettingsGroupReset.h"
 #include "BuildConfig.h"
 #include "MessageLevel.h"
 #include "modplatform/modrinth/ModrinthSource.h"
@@ -96,6 +97,38 @@ LauncherPage::LauncherPage(QWidget* parent)
 
     m_languageModel = APPLICATION->translations();
     loadSettings();
+    SettingsGroupReset::attach(
+        this,
+        { { QStringLiteral("updateSettingsBox"),
+            { QStringLiteral("AutoUpdate"),
+              QStringLiteral("UpdateChannel") } },
+          { QStringLiteral("foldersBox"),
+            { QStringLiteral("InstanceDir"),
+              QStringLiteral("CentralModsDir"),
+              QStringLiteral("IconsDir") } },
+          { QStringLiteral("modsBox"),
+            { QStringLiteral("ModMetadataDisabled"),
+              QStringLiteral("IgnoreNonModrinthDownloadsWarning"),
+              QStringLiteral("DefaultModPlatform") } },
+          { QStringLiteral("sortingModeBox"),
+            { QStringLiteral("InstSortMode") } },
+          { QStringLiteral("themeBox"),
+            { QStringLiteral("IconTheme"), QStringLiteral("ApplicationTheme"),
+              QStringLiteral("CatStyle"), QStringLiteral("CatPosition"),
+              QStringLiteral("ShowCatButton") } },
+          { QStringLiteral("toolsBox"),
+            { QStringLiteral("MenuBarInsteadOfToolBar") } },
+          { QStringLiteral("consoleSettingsBox"),
+            { QStringLiteral("ShowConsole"),
+              QStringLiteral("AutoCloseConsole"),
+              QStringLiteral("ShowConsoleOnError") } },
+          { QStringLiteral("groupBox_4"),
+            { QStringLiteral("ConsoleOverflowStop"),
+              QStringLiteral("ConsoleMaxLines") } },
+          { QStringLiteral("themeBox_2"),
+            { QStringLiteral("ConsoleFont"),
+              QStringLiteral("ConsoleFontSize") } } },
+        [this] { loadSettings(); });
 
     if (BuildConfig.UPDATER_ENABLED)
     {
@@ -144,7 +177,7 @@ bool LauncherPage::apply()
 void LauncherPage::on_instDirBrowseBtn_clicked()
 {
     QString raw_dir = QFileDialog::getExistingDirectory(
-        this, tr("Instance Folder"), ui->instDirTextBox->text());
+        this, tr("Dossier des instances"), ui->instDirTextBox->text());
 
     do
     {
@@ -159,14 +192,14 @@ void LauncherPage::on_instDirBrowseBtn_clicked()
         {
             QMessageBox warning;
             warning.setText(
-                tr("You're trying to specify an instance folder which\'s path "
-                   "contains at least one \'!\'. "
-                   "Java is known to cause problems if that is the case, your "
-                   "instances (probably) won't start!"));
+                tr("Vous essayez de définir un dossier d'instances dont le "
+                   "chemin contient au moins un « ! ». "
+                   "Java est connu pour causer des problèmes dans ce cas, vos "
+                   "instances (probablement) ne démarreront pas !"));
             warning.setInformativeText(
-                tr("Do you really want to use this path? "
-                   "Selecting \"No\" will close this and not alter your "
-                   "instance path."));
+                tr("Voulez-vous vraiment utiliser ce chemin ? "
+                   "Sélectionner « Non » fermera cette fenêtre sans modifier "
+                   "votre chemin d'instances."));
             warning.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
             int result = warning.exec();
             if (result != QMessageBox::Ok)
@@ -178,13 +211,13 @@ void LauncherPage::on_instDirBrowseBtn_clicked()
         {
             QMessageBox warning;
             warning.setText(tr(
-                "You're trying to specify an instance folder "
-                "which was granted temporaily via Flatpak.\n"
-                "This is known to cause problems. "
-                "After a restart the launcher might break, "
-                "because it will no longer have access to that directory.\n\n"
-                "Granting PolyMC access to it via Flatseal is recommended."));
-            warning.setInformativeText(tr("Do you want to proceed anyway?"));
+                "Vous essayez de définir un dossier d'instances "
+                "accordé temporairement via Flatpak.\n"
+                "C'est connu pour causer des problèmes. "
+                "Après un redémarrage, le lanceur pourrait cesser de "
+                "fonctionner, car il n'aura plus accès à ce dossier.\n\n"
+                "Il est recommandé d'accorder l'accès via Flatseal."));
+            warning.setInformativeText(tr("Voulez-vous quand même continuer ?"));
             warning.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
             int result = warning.exec();
             if (result != QMessageBox::Ok)
@@ -199,7 +232,7 @@ void LauncherPage::on_instDirBrowseBtn_clicked()
 void LauncherPage::on_iconsDirBrowseBtn_clicked()
 {
     QString raw_dir = QFileDialog::getExistingDirectory(
-        this, tr("Icons Folder"), ui->iconsDirTextBox->text());
+        this, tr("Dossier des icônes"), ui->iconsDirTextBox->text());
 
     // do not allow current dir - it's dirty. Do not allow dirs that don't exist
     if (!raw_dir.isEmpty() && QDir(raw_dir).exists())
@@ -211,7 +244,7 @@ void LauncherPage::on_iconsDirBrowseBtn_clicked()
 void LauncherPage::on_modsDirBrowseBtn_clicked()
 {
     QString raw_dir = QFileDialog::getExistingDirectory(
-        this, tr("Mods Folder"), ui->modsDirTextBox->text());
+        this, tr("Dossier des mods"), ui->modsDirTextBox->text());
 
     // do not allow current dir - it's dirty. Do not allow dirs that don't exist
     if (!raw_dir.isEmpty() && QDir(raw_dir).exists())
@@ -519,9 +552,9 @@ void LauncherPage::loadSettings()
         }
 
         auto currentCatPosition = s->get("CatPosition").toString();
-        ui->themeComboBoxCatPosition->addItem(tr("Top Left"), "top left");
-        ui->themeComboBoxCatPosition->addItem(tr("Top Right"), "top right");
-        ui->themeComboBoxCatPosition->addItem(tr("Bottom Left"), "bottom left");
+        ui->themeComboBoxCatPosition->addItem(tr("En haut à gauche"), "top left");
+        ui->themeComboBoxCatPosition->addItem(tr("En haut à droite"), "top right");
+        ui->themeComboBoxCatPosition->addItem(tr("En bas à gauche"), "bottom left");
         ui->themeComboBoxCatPosition->addItem(tr("Bottom Right"),
                                               "bottom right");
         if (currentCatPosition == "top left")

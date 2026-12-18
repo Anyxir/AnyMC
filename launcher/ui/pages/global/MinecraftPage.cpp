@@ -38,6 +38,7 @@
 
 #include "settings/SettingsObject.h"
 #include "Application.h"
+#include "ui/pages/global/SettingsGroupReset.h"
 
 MinecraftPage::MinecraftPage(QWidget* parent)
     : QWidget(parent), ui(new Ui::MinecraftPage)
@@ -45,6 +46,31 @@ MinecraftPage::MinecraftPage(QWidget* parent)
     ui->setupUi(this);
     loadSettings();
     updateCheckboxStuff();
+    SettingsGroupReset::attach(
+        this,
+        { { QStringLiteral("windowTab"),
+            { QStringLiteral("LaunchMaximized"),
+              QStringLiteral("MinecraftWinWidth"),
+              QStringLiteral("MinecraftWinHeight") } },
+          { QStringLiteral("librariesTab"),
+            { QStringLiteral("UseNativeGLFW"),
+              QStringLiteral("UseNativeOpenAL") } },
+          { QStringLiteral("performanceTab"),
+            { QStringLiteral("EnableFeralGamemode"),
+              QStringLiteral("EnableMangoHud"),
+              QStringLiteral("UseDiscreteGpu") } },
+          { QStringLiteral("gameTimeTab"),
+            { QStringLiteral("ShowGameTime"),
+              QStringLiteral("ShowGlobalGameTime"),
+              QStringLiteral("RecordGameTime") } },
+          { QStringLiteral("miscTab"),
+            { QStringLiteral("CloseAfterLaunch"),
+              QStringLiteral("QuitAfterGameStop"),
+              QStringLiteral("UseLoki") } } },
+        [this] {
+            loadSettings();
+            updateCheckboxStuff();
+        });
 }
 
 MinecraftPage::~MinecraftPage()
@@ -127,7 +153,7 @@ void MinecraftPage::loadSettings()
     {
         ui->enableMangoHud->setDisabled(true);
         ui->enableMangoHud->setToolTip(
-            tr("MangoHud could not be found on your system."));
+            tr("MangoHud est introuvable sur votre système."));
     }
 
     ui->showGameTime->setChecked(s->get("ShowGameTime").toBool());

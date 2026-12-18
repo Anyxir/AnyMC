@@ -173,7 +173,7 @@ void VisualGroup::drawHeader(QPainter* painter,
 
     const QRect optRect = option.rect;
     QFont font(QApplication::font());
-    font.setBold(true);
+    font.setWeight(QFont::Black);
     const QFontMetrics fontMetrics = QFontMetrics(font);
 
     QColor outlineColor = option.palette.text().color();
@@ -310,7 +310,7 @@ int VisualGroup::totalHeight() const
 int VisualGroup::headerHeight() const
 {
     QFont font(QApplication::font());
-    font.setBold(true);
+    font.setWeight(QFont::Black);
     QFontMetrics fontMetrics(font);
 
     const int height = fontMetrics.height() + 1 /* 1 pixel-width gradient */

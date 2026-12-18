@@ -392,6 +392,8 @@ set(TASKS_SOURCES
     tasks/SequentialTask.cpp
     tasks/MultipleOptionsTask.h
     tasks/MultipleOptionsTask.cpp
+    tasks/TaskFeedbackModel.h
+    tasks/TaskFeedbackModel.cpp
 )
 
 set(SETTINGS_SOURCES
@@ -408,6 +410,8 @@ set(SETTINGS_SOURCES
     settings/Setting.h
     settings/SettingsObject.cpp
     settings/SettingsObject.h
+    settings/SettingsCatalog.cpp
+    settings/SettingsCatalog.h
 )
 
 set(JAVA_SOURCES
@@ -560,20 +564,29 @@ set(ANYMC_PACKS_SOURCES
     anypacks/OptionsSync.cpp
     anypacks/OptionsSyncTask.h
     anypacks/OptionsSyncTask.cpp
+    anypacks/PackInstallState.h
+    anypacks/PackInstallState.cpp
+    anypacks/AnyMCPackInstanceInstaller.h
+    anypacks/AnyMCPackInstanceInstaller.cpp
     ui/pages/global/OptionsSyncPage.h
     ui/pages/global/OptionsSyncPage.cpp
     ui/widgets/PackCard.h
     ui/widgets/PackCard.cpp
+    ui/widgets/AccountCard.h
+    ui/widgets/AccountCard.cpp
+    ui/widgets/EmptyState.h
+    ui/widgets/EmptyState.cpp
+    ui/widgets/AnyMCToast.h
+    ui/widgets/AnyMCToast.cpp
+    ui/widgets/TaskIndicator.h
+    ui/widgets/TaskIndicator.cpp
     ui/widgets/DownloadRow.h
     ui/widgets/DownloadRow.cpp
     ui/widgets/SectionTransition.h
     ui/widgets/SectionTransition.cpp
     ui/widgets/AnimatedButton.h
     ui/widgets/AnimatedButton.cpp
-    ui/widgets/AnimatedPage.h
-    ui/widgets/AnimatedPage.cpp
     ui/widgets/AnimatedButton.cpp
-    ui/widgets/AnimatedPage.cpp
 )
 
 
@@ -787,7 +800,9 @@ SET(LAUNCHER_SOURCES
     ui/pages/global/MinecraftPage.h
     ui/pages/global/LauncherPage.cpp
     ui/pages/global/LauncherPage.h
-    ui/pages/global/ProxyPage.cpp
+    ui/pages/global/SettingsGroupReset.cpp
+ui/pages/global/SettingsGroupReset.h
+ui/pages/global/ProxyPage.cpp
     ui/pages/global/ProxyPage.h
     ui/pages/global/APIPage.cpp
     ui/pages/global/APIPage.h
@@ -864,6 +879,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/CopyInstanceDialog.h
     ui/dialogs/CustomMessageBox.cpp
     ui/dialogs/CustomMessageBox.h
+    ui/DialogAnimator.cpp
+    ui/DialogAnimator.h
     ui/dialogs/EditAccountDialog.cpp
     ui/dialogs/EditAccountDialog.h
     ui/dialogs/ExportInstanceDialog.cpp
@@ -957,6 +974,10 @@ SET(LAUNCHER_SOURCES
     # GUI - instance group view
     ui/instanceview/InstanceProxyModel.cpp
     ui/instanceview/InstanceProxyModel.h
+    ui/instanceview/InstanceQuery.cpp
+    ui/instanceview/InstanceQuery.h
+    ui/instanceview/InstanceMeta.cpp
+    ui/instanceview/InstanceMeta.h
     ui/instanceview/AccessibleInstanceView.cpp
     ui/instanceview/AccessibleInstanceView.h
     ui/instanceview/AccessibleInstanceView_p.h

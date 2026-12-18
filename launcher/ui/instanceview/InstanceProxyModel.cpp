@@ -17,6 +17,8 @@
 
 #include "InstanceList.h"
 #include "InstanceView.h"
+#include "InstanceMeta.h"
+#include "InstanceQuery.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include <icons/IconList.h>
@@ -50,6 +52,34 @@ void InstanceProxyModel::setSearchTerm(const QString& term)
     searchTerm = trimmed;
     invalidateFilter();
 #endif
+}
+
+void InstanceProxyModel::setLoaderFilter(const QString& loader)
+{
+    QString trimmed = loader.trimmed();
+    if (trimmed == loaderFilter)
+    {
+        return;
+    }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+    loaderFilter = trimmed;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+#else
+    loaderFilter = trimmed;
+    invalidateFilter();
+#endif
+}
+
+void InstanceProxyModel::setSizes(const QHash<QString, qint64>& sizes)
+{
+    if (sizes == m_sizes)
+    {
+        return;
+    }
+    m_sizes = sizes;
+    // invalidate() reordonne aussi : le tri Taille depend de ces valeurs.
+    invalidate();
 }
 
 QVariant InstanceProxyModel::data(const QModelIndex& index, int role) const
@@ -93,35 +123,71 @@ bool InstanceProxyModel::subSortLessThan(const QModelIndex& left,
         static_cast<BaseInstance*>(left.internalPointer());
     BaseInstance* pdataRight =
         static_cast<BaseInstance*>(right.internalPointer());
-    QString sortMode = APPLICATION->settings()->get("InstSortMode").toString();
-    if (sortMode == "LastLaunch")
+    // Reglage InstSortMode partage avec la page Launcher (spec 5.2) :
+    // Nom | Version MC | Dernier lancement | Taille.
+    const auto mode = InstanceQuery::modeFromString(
+        APPLICATION->settings()->get("InstSortMode").toString());
+    switch (mode)
     {
-        return pdataLeft->lastLaunch() > pdataRight->lastLaunch();
+        case InstanceQuery::SortMode::LastLaunch:
+            if (pdataLeft->lastLaunch() != pdataRight->lastLaunch())
+            {
+                return pdataLeft->lastLaunch() > pdataRight->lastLaunch();
+            }
+            break;
+        case InstanceQuery::SortMode::Version:
+        {
+            const QString versionLeft = InstanceMeta::versionLabel(pdataLeft);
+            const QString versionRight = InstanceMeta::versionLabel(pdataRight);
+            if (versionLeft != versionRight)
+            {
+                return m_naturalSort.compare(versionLeft, versionRight) < 0;
+            }
+            break;
+        }
+        case InstanceQuery::SortMode::Size:
+        {
+            // Taille inconnue (-1) : classee en derniere position.
+            const qint64 sizeLeft = m_sizes.value(pdataLeft->id(), -1);
+            const qint64 sizeRight = m_sizes.value(pdataRight->id(), -1);
+            if (sizeLeft != sizeRight)
+            {
+                return sizeLeft > sizeRight;
+            }
+            break;
+        }
+        case InstanceQuery::SortMode::Name:
+            break;
     }
-    else
-    {
-        return m_naturalSort.compare(pdataLeft->name(), pdataRight->name()) < 0;
-    }
+    return m_naturalSort.compare(pdataLeft->name(), pdataRight->name()) < 0;
 }
 
 bool InstanceProxyModel::filterAcceptsRow(int sourceRow,
                                           const QModelIndex& sourceParent) const
 {
-    if (searchTerm.isEmpty())
-    {
-        return true;
-    }
-
     QModelIndex index = sourceModel()->index(sourceRow, 0, sourceParent);
 
-    const auto name = index.data().toString();
-    const auto group = index.data(InstanceList::GroupRole).toString();
-    const auto id = index.data(InstanceList::InstanceIDRole).toString();
+    InstanceQuery::Entry entry;
+    entry.id = index.data(InstanceList::InstanceIDRole).toString();
+    entry.name = index.data().toString();
+    entry.group = index.data(InstanceList::GroupRole).toString();
+    if (!InstanceQuery::matches(entry, searchTerm))
+    {
+        return false;
+    }
 
-    // average javascript code:
-    return name.contains(searchTerm, Qt::CaseInsensitive) ||
-           group.contains(searchTerm, Qt::CaseInsensitive) ||
-           id.contains(searchTerm, Qt::CaseInsensitive);
+    if (!loaderFilter.isEmpty())
+    {
+        auto instance =
+            static_cast<BaseInstance*>(index.internalPointer());
+        if (!instance ||
+            !InstanceQuery::anyLoaderMatches(InstanceMeta::loaderNames(instance),
+                                            loaderFilter))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 #include "moc_InstanceProxyModel.cpp"

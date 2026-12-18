@@ -39,13 +39,13 @@
      </property>
      <widget class="QWidget" name="windowTab">
       <attribute name="title">
-       <string notr="true">Window</string>
+       <string notr="true">Fenêtre</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_3">
        <item>
         <widget class="QCheckBox" name="maximizedCheckBox">
          <property name="text">
-          <string>Start Minecraft &amp;maximized?</string>
+          <string>Démarrer Minecraft en &amp;maximisé ?</string>
          </property>
         </widget>
        </item>
@@ -83,7 +83,7 @@
          <item row="1" column="0">
           <widget class="QLabel" name="labelWindowHeight">
            <property name="text">
-            <string>Window &amp;height:</string>
+            <string>Hauteur de la &amp;fenêtre :</string>
            </property>
            <property name="buddy">
             <cstring>windowHeightSpinBox</cstring>
@@ -93,7 +93,7 @@
          <item row="0" column="0">
           <widget class="QLabel" name="labelWindowWidth">
            <property name="text">
-            <string>Window &amp;width:</string>
+            <string>Largeur de la &amp;fenêtre :</string>
            </property>
            <property name="buddy">
             <cstring>windowWidthSpinBox</cstring>
@@ -119,20 +119,20 @@
      </widget>
      <widget class="QWidget" name="librariesTab">
       <attribute name="title">
-       <string>Libraries</string>
+       <string>Bibliothèques</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_5">
        <item>
         <widget class="QCheckBox" name="useNativeGLFWCheck">
          <property name="text">
-          <string>Use system installation of &amp;GLFW</string>
+          <string>Utiliser l'installation système de &amp;GLFW</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="useNativeOpenALCheck">
          <property name="text">
-          <string>Use system installation of &amp;OpenAL</string>
+          <string>Utiliser l'installation système d'&amp;OpenAL</string>
          </property>
         </widget>
        </item>
@@ -159,30 +159,30 @@
        <item>
         <widget class="QCheckBox" name="enableFeralGamemodeCheck">
          <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable Feral Interactive's GameMode, to potentially improve gaming performance.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activer GameMode de Feral Interactive pour améliorer potentiellement les performances.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
          <property name="text">
-          <string>Enable Feral GameMode</string>
+          <string>Activer GameMode (Feral)</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="enableMangoHud">
          <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable MangoHud's advanced performance overlay.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activer l'overlay de performance avancé de MangoHud.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
          <property name="text">
-          <string>Enable MangoHud</string>
+          <string>Activer MangoHud</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="useDiscreteGpuCheck">
          <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use the discrete GPU instead of the primary GPU.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Utiliser le GPU discret au lieu du GPU principal.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
          <property name="text">
-          <string>Use discrete GPU</string>
+          <string>Utiliser le GPU discret</string>
          </property>
         </widget>
        </item>
@@ -203,27 +203,27 @@
      </widget>
      <widget class="QWidget" name="gameTimeTab">
       <attribute name="title">
-       <string>Game Time</string>
+       <string>Temps de jeu</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_6">
        <item>
         <widget class="QCheckBox" name="showGameTime">
          <property name="text">
-          <string>Show time spent &amp;playing instances</string>
+          <string>Afficher le temps passé à &amp;jouer aux instances</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="showGlobalGameTime">
          <property name="text">
-          <string>Show time spent playing across &amp;all instances</string>
+          <string>Afficher le temps de jeu total (&amp;toutes les instances)</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="recordGameTime">
          <property name="text">
-          <string>&amp;Record time spent playing instances</string>
+          <string>&amp;Enregistrer le temps de jeu des instances</string>
          </property>
         </widget>
        </item>
@@ -244,36 +244,36 @@
      </widget>
      <widget class="QWidget" name="miscTab">
       <attribute name="title">
-       <string>Miscellaneous</string>
+       <string>Divers</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout">
        <item>
         <widget class="QCheckBox" name="closeAfterLaunchCheck">
          <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The launcher will automatically reopen when the game crashes or exits.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le lanceur se rouvre automatiquement lorsque le jeu plante ou se ferme.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
          <property name="text">
-          <string>&amp;Close the launcher after game window opens</string>
+          <string>&amp;Fermer le lanceur après l'ouverture de la fenêtre du jeu</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="quitAfterGameStopCheck">
          <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The launcher will automatically quit after the game exits or crashes.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le lanceur se ferme automatiquement après la sortie ou le plantage du jeu.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
          <property name="text">
-          <string>&amp;Quit the launcher after game window closes</string>
+          <string>&amp;Quitter le lanceur après la fermeture de la fenêtre du jeu</string>
          </property>
         </widget>
        </item>
         <item>
         <widget class="QCheckBox" name="agentCheckbox">
           <property name="toolTip">
-            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Uses unmojang's Loki instead of authlib-injector (forced on versions &amp;lt; 1.7.2, preferred on versions &amp;lt; 1.7.6)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Utilise Loki (unmojang) au lieu d'authlib-injector (forcé en versions &amp;lt; 1.7.2, recommandé en versions &amp;lt; 1.7.6)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
          <property name="text">
-          <string>Use Loki instead of authlib-injector</string>
+          <string>Utiliser Loki au lieu d'authlib-injector</string>
          </property>
         </widget>
        </item>

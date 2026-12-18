@@ -141,9 +141,7 @@ QString getCreditsHtml()
     stream << "<p>Zeker Zhayard &lt;<a "
               "href='https://twitter.com/zeker_zhayard'>@Zeker_Zhayard</"
               "a>&gt;</p>\n";
-    stream << "<p>Everyone else who <a "
-              "href='https://github.com/PolyMC/PolyMC/graphs/"
-              "contributors'>contributed</a>!</p>\n";
+    stream << "<p>Everyone else who contributed!</p>\n";
     stream << "<br />\n";
 
     stream << "</center>\n";
@@ -223,6 +221,8 @@ AboutDialog::AboutDialog(QWidget* parent)
     QString urlText(
         "<html><head/><body><p><a href=\"%1\">%1</a></p></body></html>");
     ui->urlLabel->setText(urlText.arg(BuildConfig.LAUNCHER_GIT));
+    // Lien du projet desactive (pas de depot public) : label masque.
+    ui->urlLabel->setVisible(!BuildConfig.LAUNCHER_GIT.isEmpty());
 
     QString copyText("© 2021-2024 %1");
     ui->copyLabel->setText(copyText.arg(BuildConfig.LAUNCHER_COPYRIGHT));

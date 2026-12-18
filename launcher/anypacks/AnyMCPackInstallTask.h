@@ -11,6 +11,7 @@
 #include <QStringList>
 
 #include "anypacks/AnyMCPack.h"
+#include "anypacks/PackInstallState.h"
 #include "tasks/SequentialTask.h"
 
 class MinecraftInstance;
@@ -36,7 +37,13 @@ private:
     bool downloadArchive();
     bool verifyArchive();
     bool installArchive();
+    /*! Route vers le bon traitement selon le type du paquet. */
+    bool installArchiveTask();
     bool finalizeInstance();
+    /*! Applique nom, icône et temps de jeu à une instance importée. */
+    bool polishImportedInstance(const QString& instanceRoot, QString& instanceId);
+    /*! Met l'ancienne instance d'un paquet à la corbeille (mise à jour). */
+    void trashPreviousInstance();
 
     AnyMCPack m_pack;
     std::shared_ptr<MinecraftInstance> m_instance;
