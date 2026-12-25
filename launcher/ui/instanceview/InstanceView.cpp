@@ -311,7 +311,8 @@ int InstanceView::calculateItemsPerRow() const
     // Always at least one, a view narrower than a single item would otherwise
     // get zero items per row
     return qMax(
-        1, qFloor((qreal)(contentWidth()) / (qreal)(itemWidth() + m_spacing)));
+        1, qFloor((qreal)(contentWidth() + m_spacing) /
+                  (qreal)(m_itemWidth + m_spacing)));
 }
 
 int InstanceView::contentWidth() const
@@ -323,10 +324,12 @@ int InstanceView::itemWidth() const
 {
     if (m_viewMode == InstanceViewMode::List)
     {
-        // Ligne pleine largeur (marge droite et gauche = espacement).
-        return qMax(1, contentWidth() - m_spacing * 2);
+        return qMax(1, contentWidth());
     }
-    return m_itemWidth;
+    // Les cartes se partagent la largeur : pas de bande vide a droite.
+    // Au-dela d'une rangee incomplete, la taille reste celle de la grille.
+    const int perRow = calculateItemsPerRow();
+    return qMax(1, (contentWidth() + m_spacing) / perRow - m_spacing);
 }
 
 void InstanceView::setViewMode(InstanceViewMode mode)
@@ -696,7 +699,12 @@ void InstanceView::resizeEvent(QResizeEvent* /*event*/)
     }
     else
     {
+        // Les largeurs dependent de la vue (cartes etirees, lignes pleine
+        // largeur) : le cache de geometrie est perime a chaque
+        // redimensionnement, meme a nombre de colonnes constant.
+        geometryCache.clear();
         updateScrollbar();
+        viewport()->update();
     }
 }
 
@@ -944,7 +952,7 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
     QRect out;
     out.setTop(cat->verticalPosition() + cat->headerHeight() + 5 +
                cat->rowTopOf(index));
-    out.setLeft(m_spacing + x * (itemWidth() + m_spacing));
+    out.setLeft(m_leftMargin + x * (itemWidth() + m_spacing));
     // Le delegate rend une taille fixe (carte) : la largeur utile vient de la
     // vue, notamment en mode liste ou la ligne occupe toute la largeur.
     QSize itemSize = itemDelegate()->sizeHint(option, index);

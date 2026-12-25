@@ -153,11 +153,17 @@ void TaskIndicator::positionPopover()
         return;
     }
     const QPoint anchor = m_button->mapToGlobal(QPoint(0, m_button->height() + kGapBelowButton));
+    m_popover->adjustSize();
     QPoint target = anchor;
     if (auto* screen = m_popover->screen()) {
         const QRect available = screen->availableGeometry();
         target.setX(qMin(target.x(), available.right() - m_popover->width() - 8));
-        target.setY(qMin(target.y(), available.bottom() - m_popover->height() - 8));
+        // Pas la place dessous (bouton de la barre d etat) : on ouvre
+        // au-dessus, sans recouvrir le bouton.
+        if (target.y() + m_popover->height() + 8 > available.bottom()) {
+            target.setY(m_button->mapToGlobal(QPoint(0, 0)).y() - m_popover->height() - kGapBelowButton);
+        }
+        target.setY(qMax(target.y(), available.top() + 8));
     }
     m_popover->move(target);
 }

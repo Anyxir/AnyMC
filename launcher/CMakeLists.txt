@@ -575,6 +575,7 @@ set(ANYMC_PACKS_SOURCES
     ui/widgets/AccountCard.h
     ui/widgets/AccountCard.cpp
     ui/widgets/EmptyState.h
+    ui/widgets/ElidedLabel.h
     ui/widgets/EmptyState.cpp
     ui/widgets/AnyMCToast.h
     ui/widgets/AnyMCToast.cpp

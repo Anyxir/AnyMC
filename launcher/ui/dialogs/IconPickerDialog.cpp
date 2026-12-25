@@ -52,7 +52,7 @@ IconPickerDialog::IconPickerDialog(QWidget* parent)
     contentsWidget->setUniformItemSizes(true);
     contentsWidget->setTextElideMode(Qt::ElideRight);
     contentsWidget->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    contentsWidget->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    contentsWidget->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     contentsWidget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     // Parented to the view, setItemDelegate() doesn't take ownership
     contentsWidget->setItemDelegate(new ListViewDelegate(contentsWidget));

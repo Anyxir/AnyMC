@@ -59,6 +59,7 @@ class QToolButton;
 class InstanceProxyModel;
 class LabeledToolButton;
 class QLabel;
+class ElidedLabel;
 class MinecraftLauncher;
 class BaseProfilerFactory;
 class InstanceView;
@@ -299,7 +300,7 @@ private:
     // these are managed by Qt's memory management model!
     InstanceView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;
-    QLabel* m_statusLeft = nullptr;
+    ElidedLabel* m_statusLeft = nullptr;
     QLabel* m_statusCenter = nullptr;
     QMenu* accountMenu = nullptr;
     QToolButton* accountMenuButton = nullptr;
@@ -309,6 +310,8 @@ private:
     // Catalogue AnyMC Packs (page Decouvrir)
     class PackIndex* m_packIndex = nullptr;
     QVector<class AnyMCPack> m_anyMCPacks;
+    /*! Catalogue recu pendant une installation : a recharger ensuite. */
+    bool m_packReloadPending = false;
 
     // Suivi des taches + notifications (Jalon 2, remplacent l ecran
     // Telechargements supprime).

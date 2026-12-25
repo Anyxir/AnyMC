@@ -127,7 +127,8 @@ public:
 
     int spacing() const
     {
-        return m_spacing;
+        // Lignes serrees en liste, cartes aerees en grille.
+        return m_viewMode == InstanceViewMode::List ? 4 : m_spacing;
     };
 
 public slots:
@@ -176,11 +177,11 @@ private:
     visibilityFunction fVisibility;
 
     // geometry
-    int m_leftMargin = 5;
-    int m_rightMargin = 5;
-    int m_bottomMargin = 5;
-    int m_categoryMargin = 5;
-    int m_spacing = 8;
+    int m_leftMargin = 0;
+    int m_rightMargin = 14;  // place de la barre de defilement
+    int m_bottomMargin = 16;
+    int m_categoryMargin = 8;
+    int m_spacing = 12;
     // Largeur d une carte en mode grille (spec 5.2 : 200x220 minimum).
     int m_itemWidth = 200;
     int m_currentItemsPerRow = -1;

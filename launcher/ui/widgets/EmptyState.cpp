@@ -20,7 +20,7 @@ constexpr double kIconOpacity = 0.55;
 // texte long (etat vide de l'Accueil) perdait sa derniere ligne. Doit rester
 // inferieure a la largeur utile du popover des taches (360 - marges), sinon
 // le label deborde et le texte est coupe.
-constexpr int kSubtitleMinWidth = 240;
+constexpr int kSubtitleMinWidth = 290;
 }  // namespace
 
 EmptyState::EmptyState(QWidget* parent)
@@ -80,7 +80,7 @@ QPushButton* EmptyState::setAction(const QString& text)
     m_action = new QPushButton(text, this);
     AnyMCStyle::setButtonVariant(m_action, AnyMCStyle::ButtonVariant::Primary);
     m_layout->addWidget(m_action, 0, Qt::AlignHCenter);
-    m_layout->setSpacing(8);
+    m_layout->setSpacing(12);
     return m_action;
 }
 

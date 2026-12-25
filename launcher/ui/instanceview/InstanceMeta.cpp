@@ -75,6 +75,28 @@ QString loaderLabel(BaseInstance* instance)
     return loaderNames(instance).join(QStringLiteral(" + "));
 }
 
+QString loaderDisplayName(const QString& label)
+{
+    QStringList parts = label.split(QStringLiteral(" + "), Qt::SkipEmptyParts);
+    for (QString& part : parts)
+    {
+        const QString key = part.toLower();
+        if (key == QLatin1String("neoforge"))
+        {
+            part = QStringLiteral("NeoForge");
+        }
+        else if (key == QLatin1String("liteloader"))
+        {
+            part = QStringLiteral("LiteLoader");
+        }
+        else
+        {
+            part = part.left(1).toUpper() + part.mid(1);
+        }
+    }
+    return parts.join(QStringLiteral(" + "));
+}
+
 QString versionLabel(BaseInstance* instance)
 {
     auto profile = ensureLoaded(instance);

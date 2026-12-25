@@ -1,4 +1,4 @@
-﻿<!DOCTYPE RCC>
+<!DOCTYPE RCC>
 <RCC version="1.0">
     <qresource prefix="/icons/anymc">
         <file>index.theme</file>
@@ -123,5 +123,44 @@
         <file>scalable/ui-chevron-down.svg</file>
         <file>scalable/ui-switch-off.svg</file>
         <file>scalable/ui-switch-on.svg</file>
+        <file>scalable/liste.svg</file>
+        <file>scalable/ui-play-on-accent.svg</file>
+        <file>scalable/java.svg</file>
+        <file>scalable/language.svg</file>
+        <file>scalable/instance-settings.svg</file>
+        <file>scalable/status-good.svg</file>
+        <file>scalable/status-running.svg</file>
+        <file>scalable/status-yellow.svg</file>
+        <file>scalable/status-bad.svg</file>
+        <!-- Noms historiques PolyMC : sans alias, le theme herite de multimc
+             et affiche ses anciennes icones en couleur. -->
+        <file alias="scalable/about.svg">scalable/info.svg</file>
+        <file alias="scalable/accounts.svg">scalable/comptes.svg</file>
+        <file alias="scalable/centralmods.svg">scalable/mods.svg</file>
+        <file alias="scalable/checkupdate.svg">scalable/telecharger.svg</file>
+        <file alias="scalable/copy.svg">scalable/copier.svg</file>
+        <file alias="scalable/coremods.svg">scalable/cpu.svg</file>
+        <file alias="scalable/custom-commands.svg">scalable/terminal.svg</file>
+        <file alias="scalable/datapacks.svg">scalable/paquet.svg</file>
+        <file alias="scalable/externaltools.svg">scalable/server-rack.svg</file>
+        <file alias="scalable/help.svg">scalable/aide.svg</file>
+        <file alias="scalable/launcher.svg">scalable/gamecontroller.svg</file>
+        <file alias="scalable/loadermods.svg">scalable/mods.svg</file>
+        <file alias="scalable/log.svg">scalable/journal.svg</file>
+        <file alias="scalable/minecraft.svg">scalable/cube.svg</file>
+        <file alias="scalable/new.svg">scalable/nouveau.svg</file>
+        <file alias="scalable/news.svg">scalable/decouvrir.svg</file>
+        <file alias="scalable/noaccount.svg">scalable/utilisateur.svg</file>
+        <file alias="scalable/notes.svg">scalable/doc-text.svg</file>
+        <file alias="scalable/proxy.svg">scalable/reseau.svg</file>
+        <file alias="scalable/resourcepacks.svg">scalable/apparence.svg</file>
+        <file alias="scalable/screenshots.svg">scalable/captures.svg</file>
+        <file alias="scalable/settings.svg">scalable/parametres.svg</file>
+        <file alias="scalable/shaderpacks.svg">scalable/soleil.svg</file>
+        <file alias="scalable/status-locked.svg">scalable/securite.svg</file>
+        <file alias="scalable/storage.svg">scalable/disque.svg</file>
+        <file alias="scalable/unknown_server.svg">scalable/serveurs.svg</file>
+        <file alias="scalable/viewfolder.svg">scalable/dossiers.svg</file>
+        <file alias="scalable/worlds.svg">scalable/monde.svg</file>
     </qresource>
 </RCC>

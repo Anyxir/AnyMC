@@ -26,7 +26,7 @@ ModListView::ModListView(QWidget* parent) : QTreeView(parent)
     setSelectionMode(QAbstractItemView::ExtendedSelection);
     setHeaderHidden(false);
     setSelectionBehavior(QAbstractItemView::SelectRows);
-    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     setDropIndicatorShown(true);
     setDragEnabled(true);

@@ -3,7 +3,7 @@
  * Reutilise uniquement des widgets et des icones deja presents dans le projet
  * (aucune ressource externe, aucun mecanisme nouveau).
  *
- * Spec 5.1 : icone 64 px non deformee, badges (version MC, loader, type),
+ * Spec 5.1 : icone 72 px non deformee, badges (version MC, loader, type),
  * dernier lancement, bouton « Jouer » primaire large + Dossier + Modifier.
  */
 #pragma once
@@ -11,6 +11,7 @@
 #include <QWidget>
 
 class BaseInstance;
+class ElidedLabel;
 class QLabel;
 class QPushButton;
 class QHBoxLayout;
@@ -32,8 +33,8 @@ private:
     QLabel* makeBadge(const QString& text);
 
     QLabel* m_icon = nullptr;
-    QLabel* m_title = nullptr;
-    QLabel* m_subtitle = nullptr;
+    ElidedLabel* m_title = nullptr;
+    ElidedLabel* m_subtitle = nullptr;
     QHBoxLayout* m_badges = nullptr;
     QLabel* m_lastLaunch = nullptr;
     QPushButton* m_play = nullptr;

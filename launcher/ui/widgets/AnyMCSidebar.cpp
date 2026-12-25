@@ -2,6 +2,7 @@
 
 #include <QAbstractButton>
 #include <QFile>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPropertyAnimation>
 #include <QPushButton>
@@ -34,27 +35,34 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
     }
 
     auto layout = new QVBoxLayout(this);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(10);
+    layout->setContentsMargins(12, 20, 12, 12);
+    layout->setSpacing(8);
 
     m_logo = new QLabel(this);
     m_logo->setObjectName(QStringLiteral("anymcSidebarLogo"));
     m_logo->setAlignment(Qt::AlignCenter);
-    auto pixmap = APPLICATION->getThemedIcon("logo").pixmap(96, 96);
+    m_logo->setFixedSize(36, 36);
+    auto pixmap = APPLICATION->getThemedIcon("logo").pixmap(QSize(36, 36), devicePixelRatioF());
     if (!pixmap.isNull())
         m_logo->setPixmap(pixmap);
-    layout->addWidget(m_logo);
+    // Marque compacte sur une ligne : la navigation commence en haut.
+    auto brand = new QHBoxLayout();
+    brand->setContentsMargins(6, 0, 0, 12);
+    brand->setSpacing(10);
+    brand->addWidget(m_logo);
 
     auto title = new QLabel(BuildConfig.LAUNCHER_DISPLAYNAME, this);
     title->setObjectName(QStringLiteral("anymcSidebarTitle"));
-    title->setAlignment(Qt::AlignCenter);
-    layout->addWidget(title);
+    title->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    brand->addWidget(title, 1);
+    layout->addLayout(brand);
 
     // Les entrees sont de vrais boutons empiles : aucune ne peut etre masquee.
     m_entries = new QVBoxLayout();
     m_entries->setContentsMargins(0, 0, 0, 0);
     m_entries->setSpacing(4);
-    layout->addLayout(m_entries, 1);
+    layout->addLayout(m_entries);
+    layout->addStretch(1);
 
     // Pastille de selection glissante (spec 4.1 : etat actif anime). Elle
     // est placee derriere les boutons : seul son bord gauche depasse.
@@ -65,22 +73,20 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
     m_indicator->setAttribute(Qt::WA_StyledBackground, true);
     m_indicator->lower();
 
-    addEntry(Home, "Accueil", "launcher");
-    addEntry(Instances, "Instances", "viewfolder");
-    addEntry(Discover, "Découvrir", "news");
-    addEntry(Accounts, "Comptes", "accounts");
-    addEntry(Settings, "Paramètres", "settings");
+    addEntry(Home, "Accueil", "accueil");
+    addEntry(Instances, "Instances", "instances");
+    addEntry(Discover, "Découvrir", "decouvrir");
+    addEntry(Accounts, "Comptes", "comptes");
+    addEntry(Settings, "Paramètres", "parametres");
 
     m_version = new QLabel(BuildConfig.printableVersionString(), this);
     m_version->setObjectName(QStringLiteral("anymcSidebarVersion"));
     m_version->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_version);
 
-    // Position initiale de la pastille : les boutons n ont pas encore de
-    // geometrie tant que le layout n a pas tourne. Deux tentatives (0 ms
-    // puis 250 ms) couvrent le premier affichage sans boucle infinie.
-    QTimer::singleShot(0, this, [this]() { updateIndicator(false); });
-    QTimer::singleShot(250, this, [this]() { updateIndicator(false); });
+    // La pastille suit la geometrie reelle des boutons (voir eventFilter) :
+    // de simples temporisations la laissaient au mauvais endroit quand le
+    // layout bougeait apres coup.
 }
 
 void AnyMCSidebar::setTaskModel(TaskFeedbackModel* model)
@@ -93,6 +99,18 @@ void AnyMCSidebar::setTaskModel(TaskFeedbackModel* model)
     {
         // Juste au dessus de la version, en pied de sidebar.
         mainLayout->insertWidget(mainLayout->indexOf(m_version), indicator);
+        // Spec 4.2 : visible uniquement si une tache est active (la barre
+        // d etat porte deja l acces permanent).
+        auto sync = [model, indicator]() {
+            bool running = false;
+            for (int i = 0; i < model->count() && !running; ++i)
+            {
+                running = model->entryAt(i).state == TaskFeedbackModel::State::Running;
+            }
+            indicator->setVisible(running);
+        };
+        connect(model, &TaskFeedbackModel::changed, indicator, sync);
+        sync();
     }
 }
 
@@ -103,6 +121,8 @@ void AnyMCSidebar::addEntry(Section section, const char* text, const QString& ic
     button->setCheckable(true);
     button->setAutoExclusive(false);
     button->setIcon(APPLICATION->getThemedIcon(iconName));
+    button->setIconSize(QSize(20, 20));
+    button->installEventFilter(this);
     button->setCursor(Qt::PointingHandCursor);
     button->setProperty("section", int(section));
     connect(button, &QPushButton::clicked, this, [this, section]() {
@@ -115,6 +135,16 @@ void AnyMCSidebar::addEntry(Section section, const char* text, const QString& ic
     {
         button->setChecked(true);
     }
+}
+
+bool AnyMCSidebar::eventFilter(QObject* watched, QEvent* event)
+{
+    if ((event->type() == QEvent::Move || event->type() == QEvent::Resize) &&
+        watched->property("section").toInt() == int(m_current))
+    {
+        updateIndicator(false);
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void AnyMCSidebar::setCurrentSection(Section section)

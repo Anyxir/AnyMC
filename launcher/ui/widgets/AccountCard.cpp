@@ -21,11 +21,11 @@ namespace
 constexpr int kAvatarSize = 48;
 // motion-fast (spec 2.7) : hover 120 ms outCubic.
 constexpr int kHoverMs = 120;
-// Couleurs bordure carte : repos (QSS #3a3a3a) -> survol (QSS #4a4a4a).
+// Couleurs bordure carte : repos (QSS #23292c) -> survol (#4a5659).
 constexpr int kHoverBorderR = 0x4a;
-constexpr int kHoverBorderG = 0x4a;
-constexpr int kHoverBorderB = 0x4a;
-constexpr qreal kCardRadius = 8.0;
+constexpr int kHoverBorderG = 0x56;
+constexpr int kHoverBorderB = 0x59;
+constexpr qreal kCardRadius = 14.0;
 }  // namespace
 
 AccountCard::AccountCard(const MinecraftAccountPtr& account, QWidget* parent)
@@ -113,6 +113,8 @@ AccountCard::AccountCard(const MinecraftAccountPtr& account, QWidget* parent)
     m_status = new QLabel(this);
     m_status->setObjectName(QStringLiteral("accountStatus"));
     root->addWidget(m_status);
+
+    root->addStretch(1);
 
     // --- Pied : Activer / Modifier | Supprimer ---
     auto foot = new QHBoxLayout();
@@ -244,7 +246,7 @@ void AccountCard::paintEvent(QPaintEvent* event)
         return;
     }
     // Bordure de survol en fondu par-dessus la bordure QSS repos :
-    // #4a4a4a opaque a opacite t = melange exact vers la couleur survol.
+    // #4a5659 opaque a opacite t = melange exact vers la couleur survol.
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
     QColor border(kHoverBorderR, kHoverBorderG, kHoverBorderB);

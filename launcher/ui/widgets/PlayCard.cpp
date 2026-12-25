@@ -14,6 +14,8 @@
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "ui/instanceview/InstanceMeta.h"
+#include "ui/widgets/ElidedLabel.h"
 
 PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
 {
@@ -30,23 +32,23 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     }
 
     auto root = new QHBoxLayout(this);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(16);
+    root->setContentsMargins(24, 24, 24, 24);
+    root->setSpacing(24);
 
     m_icon = new QLabel(this);
     m_icon->setObjectName(QStringLiteral("playCardIcon"));
-    m_icon->setFixedSize(64, 64);
+    m_icon->setFixedSize(104, 104);
     m_icon->setAlignment(Qt::AlignCenter);
     root->addWidget(m_icon, 0, Qt::AlignTop);
 
     auto column = new QVBoxLayout();
-    column->setSpacing(6);
+    column->setSpacing(8);
 
-    m_title = new QLabel(this);
+    m_title = new ElidedLabel(this);
     m_title->setObjectName(QStringLiteral("playCardTitle"));
     column->addWidget(m_title);
 
-    m_subtitle = new QLabel(this);
+    m_subtitle = new ElidedLabel(this);
     m_subtitle->setObjectName(QStringLiteral("playCardSubtitle"));
     column->addWidget(m_subtitle);
 
@@ -59,6 +61,7 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     m_lastLaunch = new QLabel(this);
     m_lastLaunch->setObjectName(QStringLiteral("playLastLaunch"));
     column->addWidget(m_lastLaunch);
+    column->addSpacing(8);
 
     auto actions = new QHBoxLayout();
     actions->setSpacing(8);
@@ -67,7 +70,9 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     m_play->setObjectName(QStringLiteral("playCardPlay"));
     m_play->setDefault(true);
     connect(m_play, &QPushButton::clicked, this, &PlayCard::playRequested);
-    actions->addWidget(m_play, 1);
+    m_play->setCursor(Qt::PointingHandCursor);
+    m_play->setIcon(QIcon(QStringLiteral(":/icons/anymc/scalable/ui-play-on-accent.svg")));
+    actions->addWidget(m_play);
 
     m_folder = new QPushButton(this);
     m_folder->setObjectName(QStringLiteral("playCardFolder"));
@@ -78,6 +83,7 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     m_edit->setObjectName(QStringLiteral("playCardEdit"));
     connect(m_edit, &QPushButton::clicked, this, &PlayCard::editRequested);
     actions->addWidget(m_edit);
+    actions->addStretch(1);
 
     column->addLayout(actions);
     column->addStretch(1);
@@ -98,7 +104,7 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
         for (auto* btn : { m_play, m_folder, m_edit })
         {
             const int need =
-                QFontMetrics(btn->font()).horizontalAdvance(btn->text()) + 48;
+                QFontMetrics(btn->font()).horizontalAdvance(btn->text()) + (btn == m_play ? 88 : 48);
             btn->setMinimumWidth(need);
         }
     });
@@ -140,8 +146,9 @@ void PlayCard::setInstance(BaseInstance* instance)
     if (!instance)
     {
         m_icon->clear();
-        m_title->setText(tr("Aucune instance selectionnee"));
-        m_subtitle->setText(tr("Choisis une instance dans la page Instances pour la lancer."));
+        m_title->setFullText(tr("Aucune instance sélectionnée"));
+        m_subtitle->setFullText(tr("Choisissez une instance dans la page Instances pour la lancer."));
+        m_subtitle->show();
         m_lastLaunch->clear();
         m_play->setEnabled(false);
         m_folder->setEnabled(false);
@@ -149,9 +156,22 @@ void PlayCard::setInstance(BaseInstance* instance)
         return;
     }
 
-    m_icon->setPixmap(APPLICATION->icons()->getIcon(instance->iconKey()).pixmap(64, 64));
-    m_title->setText(instance->name());
-    m_subtitle->setText(instance->getStatusbarDescription());
+    // Les icones integrees font 32 px : agrandies au plus proche voisin, le
+    // pixel art reste net ; les images plus grandes sont lissees.
+    QPixmap icon = APPLICATION->icons()->getIcon(instance->iconKey()).pixmap(72, 72);
+    if (!icon.isNull() && icon.width() < 72 && icon.height() < 72)
+    {
+        const bool pixelArt = icon.width() <= 32 && icon.height() <= 32;
+        icon = icon.scaled(pixelArt ? QSize(64, 64) : QSize(72, 72), Qt::KeepAspectRatio,
+                           pixelArt ? Qt::FastTransformation : Qt::SmoothTransformation);
+    }
+    m_icon->setPixmap(icon);
+    m_title->setFullText(instance->name());
+    // « Minecraft 1.21 » seul repete la pastille de version : la ligne ne
+    // sert que si elle ajoute un temps de jeu ou un etat (plantage).
+    const QString description = instance->getStatusbarDescription();
+    m_subtitle->setFullText(description);
+    m_subtitle->setVisible(description.contains(QLatin1Char(',')) || instance->hasVersionBroken());
 
     // Badges : version Minecraft, loader, type (pack gere ou instance).
     QStringList badges;
@@ -179,7 +199,7 @@ void PlayCard::setInstance(BaseInstance* instance)
                     names << ModAPI::getModLoaderString(type);
                 }
             }
-            loaderText = names.join(" + ");
+            loaderText = InstanceMeta::loaderDisplayName(names.join(" + "));
         }
     }
     if (!mcVersion.isEmpty())

@@ -22,6 +22,11 @@ QStringList loaderNames(BaseInstance* instance);
 /*! Etiquette jointe pour les badges : "Fabric", "Forge + Quilt", "Vanilla". */
 QString loaderLabel(BaseInstance* instance);
 
+/*! Nom affichable d'un ou plusieurs chargeurs ("fabric" -> "Fabric",
+ *  "neoforge" -> "NeoForge"). Les valeurs brutes restent les cles des
+ *  filtres et des API. */
+QString loaderDisplayName(const QString& label);
+
 /*! Version Minecraft ("1.21.1") ; vide si le profil est incomplet. */
 QString versionLabel(BaseInstance* instance);
 

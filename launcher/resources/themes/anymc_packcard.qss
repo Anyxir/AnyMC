@@ -1,14 +1,14 @@
 /* AnyMC — carte de paquet (page Decouvrir). */
 #packCard {
-    background-color: #1f1f1f;
-    border: 1px solid #3a3a3a;
-    border-radius: 8px;
+    background-color: #171b1d;
+    border: 1px solid #2c3437;
+    border-radius: 14px;
 }
 
 #packCardTitle {
-    color: #ffffff;
+    color: #f3f6f5;
     font-size: 12pt;
-    font-weight: 900;
+    font-weight: 700;
     background: transparent;
 }
 
@@ -19,25 +19,25 @@
 }
 
 #packCardDetails {
-    color: #a8a8a8;
+    color: #9aa5a2;
     font-size: 9pt;
     background: transparent;
 }
 
 #packCardInstall {
-    background-color: #14432a;
+    background-color: #12321f;
     border: 1px solid #1bd96a;
-    color: #ffffff;
-    font-weight: 900;
+    color: #f3f6f5;
+    font-weight: 700;
     padding: 8px 18px;
 }
 
 #packCardInstall:hover {
-    background-color: #1a5435;
+    background-color: #17422a;
 }
 
 #packCardInstall:disabled {
-    background-color: #2a2a2a;
-    border-color: #3a3a3a;
-    color: #808080;
+    background-color: #20262a;
+    border-color: #2c3437;
+    color: #5d6866;
 }

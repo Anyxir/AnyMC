@@ -10,22 +10,24 @@
 #include <QVariantAnimation>
 
 #include "Application.h"
+#include "ui/instanceview/InstanceMeta.h"
 #include "ui/themes/AnyMCStyle.h"
 #include "ui/widgets/AnimatedButton.h"
 
 namespace
 {
 // Dimension d'image (comme EmptyState) : hors echelle d'espacement.
-constexpr int kIconSize = 40;
+constexpr int kIconSize = 48;
+constexpr int kIconGlyph = 26;
 // Description tronquee a 2 lignes (spec 5.3).
 constexpr int kDescLines = 2;
 // motion-fast (spec 2.7) : hover 120 ms outCubic.
 constexpr int kHoverMs = 120;
-// Couleur bordure survol (QSS #4a4a4a) sur bordure repos #3a3a3a.
+// Couleur bordure survol (#4a5659) sur bordure repos #23292c.
 constexpr int kHoverBorderR = 0x4a;
-constexpr int kHoverBorderG = 0x4a;
-constexpr int kHoverBorderB = 0x4a;
-constexpr qreal kCardRadius = 8.0;
+constexpr int kHoverBorderG = 0x56;
+constexpr int kHoverBorderB = 0x59;
+constexpr qreal kCardRadius = 14.0;
 
 QString humanSize(qint64 bytes)
 {
@@ -64,7 +66,7 @@ PackCard::PackCard(const AnyMCPack& pack, QWidget* parent) : QWidget(parent), m_
     iconLabel->setObjectName(QStringLiteral("packIcon"));
     iconLabel->setFixedSize(kIconSize, kIconSize);
     iconLabel->setAlignment(Qt::AlignCenter);
-    iconLabel->setPixmap(APPLICATION->getThemedIcon(QStringLiteral("paquet")).pixmap(kIconSize, kIconSize));
+    iconLabel->setPixmap(APPLICATION->getThemedIcon(QStringLiteral("paquet")).pixmap(kIconGlyph, kIconGlyph));
     head->addWidget(iconLabel, 0, Qt::AlignTop);
 
     auto titleCol = new QVBoxLayout();
@@ -83,8 +85,9 @@ PackCard::PackCard(const AnyMCPack& pack, QWidget* parent) : QWidget(parent), m_
         AnyMCStyle::setBadge(badgeMc, AnyMCStyle::BadgeVariant::Info, m_pack.minecraftVersion);
         badgeRow->addWidget(badgeMc);
     }
+    const QString loaderName = InstanceMeta::loaderDisplayName(m_pack.loader);
     const QString loaderText =
-        m_pack.loaderVersion.isEmpty() ? m_pack.loader : QString("%1 %2").arg(m_pack.loader, m_pack.loaderVersion);
+        m_pack.loaderVersion.isEmpty() ? loaderName : QString("%1 %2").arg(loaderName, m_pack.loaderVersion);
     if (!loaderText.isEmpty())
     {
         auto* badgeLoader = new QLabel(this);
@@ -94,7 +97,8 @@ PackCard::PackCard(const AnyMCPack& pack, QWidget* parent) : QWidget(parent), m_
     if (!m_pack.packageType.isEmpty())
     {
         auto* badgeType = new QLabel(this);
-        AnyMCStyle::setBadge(badgeType, AnyMCStyle::BadgeVariant::Neutral, m_pack.packageType);
+        AnyMCStyle::setBadge(badgeType, AnyMCStyle::BadgeVariant::Neutral,
+                             m_pack.packageType.left(1).toUpper() + m_pack.packageType.mid(1));
         badgeRow->addWidget(badgeType);
     }
     badgeRow->addStretch(1);
@@ -145,6 +149,10 @@ PackCard::PackCard(const AnyMCPack& pack, QWidget* parent) : QWidget(parent), m_
     progressRow->addWidget(m_progressPct);
     m_progressRow->setVisible(false);
     root->addWidget(m_progressRow);
+
+    // Cartes d une meme rangee : la place en trop va au-dessus du pied,
+    // jamais entre le titre et les badges.
+    root->addStretch(1);
 
     // --- Pied : action ---
     auto foot = new QHBoxLayout();
@@ -309,7 +317,7 @@ void PackCard::paintEvent(QPaintEvent* event)
         return;
     }
     // Bordure de survol en fondu par-dessus la bordure QSS repos :
-    // #4a4a4a opaque a opacite t = melange exact vers la couleur survol.
+    // #4a5659 opaque a opacite t = melange exact vers la couleur survol.
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
     QColor border(kHoverBorderR, kHoverBorderG, kHoverBorderB);

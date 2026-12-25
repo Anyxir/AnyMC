@@ -30,6 +30,9 @@ public:
     /*! Branche l indicateur de taches (popover des tasks en cours). */
     void setTaskModel(class TaskFeedbackModel* model);
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 signals:
     void sectionSelected(AnyMCSidebar::Section section);
 
@@ -43,5 +46,6 @@ private:
     QLabel* m_logo = nullptr;
     QLabel* m_version = nullptr;
     QList<QAbstractButton*> m_buttons;
-    QWidget* m_indicator = nullptr;Section m_current = Instances;
+    QWidget* m_indicator = nullptr;
+    Section m_current = Home;
 };

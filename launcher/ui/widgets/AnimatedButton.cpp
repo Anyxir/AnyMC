@@ -87,10 +87,10 @@ void AnimatedButton::paintEvent(QPaintEvent* event)
     QColor glow(27, 217, 106, int(m_hoverAlpha * 120));
     painterLocal.setPen(QPen(glow, 1.2));
     painterLocal.setBrush(Qt::NoBrush);
-    painterLocal.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 5, 5);
+    painterLocal.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 7, 7);
 
     QColor tint(255, 255, 255, int(m_hoverAlpha * 10));
     painterLocal.setBrush(tint);
     painterLocal.setPen(Qt::NoPen);
-    painterLocal.drawRoundedRect(rect().adjusted(2, 2, -2, -2), 4, 4);
+    painterLocal.drawRoundedRect(rect().adjusted(2, 2, -2, -2), 6, 6);
 }

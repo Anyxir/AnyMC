@@ -171,6 +171,7 @@ private:
 
 private slots:
     void save_internal();
+    void notifyAllRowsChanged();
     void updateSucceeded();
     void updateFailed(const QString& error);
     void componentDataChanged();

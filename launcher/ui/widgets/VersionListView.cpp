@@ -156,7 +156,7 @@ void VersionListView::paintInfoLabel(QPaintEvent* event) const
     // system (12 pt), pas de "sans" 20 pt qui ecrase la carte.
     QFont font = painter.font();
     font.setPointSizeF(12);
-    font.setWeight(QFont::Black);
+    font.setWeight(QFont::Medium);
 
     QRect bounds = viewport()->geometry();
     bounds.moveTop(0);
@@ -164,8 +164,7 @@ void VersionListView::paintInfoLabel(QPaintEvent* event) const
     innerBounds.adjust(10, 10, -10, -10);
 
     // AnyMC : fonce sur fonce — la palette du theme porte les roles, aucune
-    // valeur en dur (R3). Base = fond de champ (#222222), WindowText = texte.
-    QColor background = QApplication::palette().color(QPalette::Base);
+    // valeur en dur (R3). Pas de cadre : le texte seul suffit sur la liste.
     QColor foreground = QApplication::palette().color(QPalette::WindowText);
     foreground.setAlpha(190);
     painter.setFont(font);
@@ -182,10 +181,6 @@ void VersionListView::paintInfoLabel(QPaintEvent* event) const
     {
         return;
     }
-
-    painter.setBrush(QBrush(background));
-    painter.setPen(foreground);
-    painter.drawRoundedRect(wrapRect, 5.0, 5.0);
 
     painter.setPen(foreground);
     painter.setFont(font);

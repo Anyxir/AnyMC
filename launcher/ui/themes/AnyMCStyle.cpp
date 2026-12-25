@@ -179,6 +179,9 @@ void setBadgeVariant(QLabel* label, BadgeVariant variant)
             break;
     }
     label->setObjectName("badge");
+    // Pastille compacte : la politique par defaut d un QLabel la laisse
+    // s etirer en hauteur quand la carte a de la place libre.
+    label->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     label->setProperty("variant", QString::fromUtf8(value));
     repolish(label);
 }
@@ -189,7 +192,12 @@ void setBadge(QLabel* label, BadgeVariant variant, const QString& text)
         return;
     }
     QString shown = text.trimmed();
-    if (!shown.isEmpty() && shown.at(0) != kBadgeBullet) {
+    // La puce signale un etat (actif, echec...). Une simple etiquette
+    // (version, loader, type) se lit deja par son texte.
+    const bool isState = variant == BadgeVariant::Success ||
+                         variant == BadgeVariant::Warning ||
+                         variant == BadgeVariant::Danger;
+    if (isState && !shown.isEmpty() && shown.at(0) != kBadgeBullet) {
         shown = QString(kBadgeBullet) + QLatin1Char(' ') + shown;
     }
     label->setText(shown);

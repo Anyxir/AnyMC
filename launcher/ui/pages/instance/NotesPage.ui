@@ -26,7 +26,7 @@
    <item>
     <widget class="QTextEdit" name="noteEditor">
      <property name="verticalScrollBarPolicy">
-      <enum>Qt::ScrollBarAlwaysOn</enum>
+      <enum>Qt::ScrollBarAsNeeded</enum>
      </property>
      <property name="tabChangesFocus">
       <bool>true</bool>

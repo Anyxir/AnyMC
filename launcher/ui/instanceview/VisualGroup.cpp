@@ -39,6 +39,8 @@
 #include <QPainter>
 #include <QtMath>
 #include <QApplication>
+#include <QCoreApplication>
+#include <QPolygonF>
 #include <QDebug>
 #include <QColor>
 #include <QFont>
@@ -81,7 +83,7 @@ void VisualGroup::update()
             rows[currentRow].height = maxRowHeight;
             rows[currentRow].top = offsetFromTop;
             currentRow++;
-            offsetFromTop += maxRowHeight + 5;
+            offsetFromTop += maxRowHeight + view->spacing();
             positionInRow = 0;
             maxRowHeight = 0;
         }
@@ -171,135 +173,69 @@ void VisualGroup::drawHeader(QPainter* painter,
 {
     painter->setRenderHint(QPainter::Antialiasing);
 
-    const QRect optRect = option.rect;
+    // En-tete de groupe : chevron, nom, nombre d'instances, filet.
+    painter->save();
     QFont font(QApplication::font());
-    font.setWeight(QFont::Black);
-    const QFontMetrics fontMetrics = QFontMetrics(font);
+    font.setWeight(QFont::DemiBold);
+    const QFontMetrics fontMetrics(font);
+    const QRect box(option.rect.left(), option.rect.top(), option.rect.width(),
+                    headerHeight());
+    const int centerY = box.center().y();
 
-    QColor outlineColor = option.palette.text().color();
-    outlineColor.setAlphaF(0.35f);
+    QColor textColor = option.palette.color(QPalette::Normal, QPalette::Text);
+    QColor mutedColor = textColor;
+    mutedColor.setAlphaF(0.5f);
 
-    // BEGIN: top left corner
+    // Chevron, dans la zone cliquable de hitScan().
+    QPen chevron(mutedColor, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    painter->setPen(chevron);
+    painter->setBrush(Qt::NoBrush);
+    const QPointF c(box.left() + 9.0, centerY + 0.5);
+    if (collapsed)
     {
-        painter->save();
-        painter->setPen(outlineColor);
-        const QPointF topLeft(optRect.topLeft());
-        QRectF arc(topLeft, QSizeF(4, 4));
-        arc.translate(0.5, 0.5);
-        painter->drawArc(arc, 1440, 1440);
-        painter->restore();
+        painter->drawPolyline(QPolygonF(
+            { c + QPointF(-2, -4), c + QPointF(2, 0), c + QPointF(-2, 4) }));
     }
-    // END: top left corner
-
-    // BEGIN: left vertical line
+    else
     {
-        QPoint start(optRect.topLeft());
-        start.ry() += 3;
-        QPoint verticalGradBottom(optRect.topLeft());
-        verticalGradBottom.ry() += fontMetrics.height() + 5;
-        QLinearGradient gradient(start, verticalGradBottom);
-        gradient.setColorAt(0, outlineColor);
-        gradient.setColorAt(1, Qt::transparent);
-        painter->fillRect(QRect(start, QSize(1, fontMetrics.height() + 5)),
-                          gradient);
+        painter->drawPolyline(QPolygonF(
+            { c + QPointF(-4, -2), c + QPointF(0, 2), c + QPointF(4, -2) }));
     }
-    // END: left vertical line
 
-    // BEGIN: horizontal line
+    int count = 0;
+    for (const auto& row : std::as_const(rows))
     {
-        QPoint start(optRect.topLeft());
-        start.rx() += 3;
-        QPoint horizontalGradTop(optRect.topLeft());
-        horizontalGradTop.rx() += optRect.width() - 6;
-        painter->fillRect(QRect(start, QSize(optRect.width() - 6, 1)),
-                          outlineColor);
+        count += row.items.size();
     }
-    // END: horizontal line
+    const QString countText = QString::number(count);
+    const QString title =
+        text.isEmpty()
+            ? QCoreApplication::translate("VisualGroup", "Sans groupe")
+            : text;
 
-    // BEGIN: top right corner
+    int x = box.left() + 22;
+    const int available = box.right() - x -
+                          fontMetrics.horizontalAdvance(countText) - 24;
+    const QString shown =
+        fontMetrics.elidedText(title, Qt::ElideRight, qMax(0, available));
+    painter->setFont(font);
+    painter->setPen(textColor);
+    painter->drawText(QRect(x, box.top(), qMax(0, available), box.height()),
+                      Qt::AlignLeft | Qt::AlignVCenter, shown);
+    x += fontMetrics.horizontalAdvance(shown) + 8;
+
+    painter->setPen(mutedColor);
+    const int countWidth = fontMetrics.horizontalAdvance(countText);
+    painter->drawText(QRect(x, box.top(), countWidth + 2, box.height()),
+                      Qt::AlignLeft | Qt::AlignVCenter, countText);
+    x += countWidth + 14;
+
+    if (x < box.right())
     {
-        painter->save();
-        painter->setPen(outlineColor);
-        QPointF topRight(optRect.topRight());
-        topRight.rx() -= 4;
-        QRectF arc(topRight, QSizeF(4, 4));
-        arc.translate(0.5, 0.5);
-        painter->drawArc(arc, 0, 1440);
-        painter->restore();
+        painter->fillRect(QRect(x, centerY, box.right() - x, 1),
+                          option.palette.color(QPalette::Mid));
     }
-    // END: top right corner
-
-    // BEGIN: right vertical line
-    {
-        QPoint start(optRect.topRight());
-        start.ry() += 3;
-        QPoint verticalGradBottom(optRect.topRight());
-        verticalGradBottom.ry() += fontMetrics.height() + 5;
-        QLinearGradient gradient(start, verticalGradBottom);
-        gradient.setColorAt(0, outlineColor);
-        gradient.setColorAt(1, Qt::transparent);
-        painter->fillRect(QRect(start, QSize(1, fontMetrics.height() + 5)),
-                          gradient);
-    }
-    // END: right vertical line
-
-    // BEGIN: checkboxy thing
-    {
-        painter->save();
-        painter->setRenderHint(QPainter::Antialiasing, false);
-        painter->setFont(font);
-        QColor penColor(option.palette.text().color());
-        penColor.setAlphaF(0.6f);
-        painter->setPen(penColor);
-        QRect iconSubRect(option.rect);
-        iconSubRect.setTop(iconSubRect.top() + 7);
-        iconSubRect.setLeft(iconSubRect.left() + 7);
-
-        int sizing = fontMetrics.height();
-        int even = ((sizing - 1) % 2);
-
-        iconSubRect.setHeight(sizing - even);
-        iconSubRect.setWidth(sizing - even);
-        painter->drawRect(iconSubRect);
-
-        /*
-        if(collapsed)
-            painter->drawText(iconSubRect, Qt::AlignHCenter | Qt::AlignVCenter,
-        "+"); else painter->drawText(iconSubRect, Qt::AlignHCenter |
-        Qt::AlignVCenter, "-");
-        */
-        painter->setBrush(option.palette.text());
-        painter->fillRect(iconSubRect.x(),
-                          iconSubRect.y() + iconSubRect.height() / 2,
-                          iconSubRect.width(), 2, penColor);
-        if (collapsed)
-        {
-            painter->fillRect(iconSubRect.x() + iconSubRect.width() / 2,
-                              iconSubRect.y(), 2, iconSubRect.height(),
-                              penColor);
-        }
-
-        painter->restore();
-    }
-    // END: checkboxy thing
-
-    // BEGIN: text
-    {
-        QRect textRect(option.rect);
-        textRect.setTop(textRect.top() + 7);
-        textRect.setLeft(textRect.left() + 7 + fontMetrics.height() + 7);
-        textRect.setHeight(fontMetrics.height());
-        textRect.setRight(textRect.right() - 7);
-
-        painter->save();
-        painter->setFont(font);
-        QColor penColor(option.palette.text().color());
-        penColor.setAlphaF(0.6f);
-        painter->setPen(penColor);
-        painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, text);
-        painter->restore();
-    }
-    // END: text
+    painter->restore();
 }
 
 int VisualGroup::totalHeight() const
@@ -310,7 +246,7 @@ int VisualGroup::totalHeight() const
 int VisualGroup::headerHeight() const
 {
     QFont font(QApplication::font());
-    font.setWeight(QFont::Black);
+    font.setWeight(QFont::DemiBold);
     QFontMetrics fontMetrics(font);
 
     const int height = fontMetrics.height() + 1 /* 1 pixel-width gradient */

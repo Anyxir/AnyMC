@@ -418,12 +418,24 @@ void PackProfile::resolve(Net::Mode netmode)
     d->m_updateTask->start();
 }
 
+// Les metadonnees viennent d'etre chargees : la gravite des problemes de chaque
+// composant a change, sans quoi la liste garderait ses icones d'erreur.
+void PackProfile::notifyAllRowsChanged()
+{
+    if (!d->components.isEmpty())
+    {
+        emit dataChanged(index(0, 0),
+                         index(d->components.size() - 1, columnCount({}) - 1));
+    }
+}
+
 void PackProfile::updateSucceeded()
 {
     qDebug() << "Component list update/resolve task succeeded for"
              << d->m_instance->name();
     d->m_updateTask.reset();
     invalidateLaunchProfile();
+    notifyAllRowsChanged();
 }
 
 void PackProfile::updateAborted()
@@ -437,6 +449,7 @@ void PackProfile::updateFailed(const QString& error)
              << d->m_instance->name() << "Reason:" << error;
     d->m_updateTask.reset();
     invalidateLaunchProfile();
+    notifyAllRowsChanged();
 }
 
 // END: save/load
