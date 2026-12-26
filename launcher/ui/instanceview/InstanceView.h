@@ -42,6 +42,7 @@
 #include <QList>
 #include <QPersistentModelIndex>
 #include <QPixmap>
+#include <QPixmap>
 #include <QPoint>
 #include <QRect>
 
@@ -205,6 +206,14 @@ private:
     QVariantAnimation* m_hoverAnim = nullptr;
     qreal m_hoverFade = 1.0;
     QPersistentModelIndex m_fadeFrom;
+    // Pli/depli d un groupe : un seul a la fois, retrouve par son nom car
+    // updateGeometries() recree les VisualGroup.
+    QVariantAnimation* m_foldAnim = nullptr;
+    QString m_foldGroup;
+    // Bascule grille/liste : l ancienne presentation s efface par-dessus la
+    // nouvelle.
+    QVariantAnimation* m_modeAnim = nullptr;
+    QPixmap m_modeSnapshot;
 
     VisualGroup* category(const QModelIndex& index) const;
     VisualGroup* category(const QString& cat) const;
@@ -220,6 +229,11 @@ private:
 private: /* methods */
     int itemWidth() const;
     int calculateItemsPerRow() const;
+    /*! Replie ou deplie un groupe (anime sauf reduced-motion). */
+    void setGroupCollapsed(VisualGroup* group, bool collapsed);
+    void setGroupOpenness(const QString& name, qreal openness);
+    /*! Amene le pli en cours a son etat final. */
+    void finishFold();
     /*! Change le survol et ne repeint que les cartes concernees. */
     void updateHover(const QModelIndex& hovered);
     int verticalScrollToValue(const QModelIndex& index, const QRect& rect,

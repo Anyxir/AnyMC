@@ -230,6 +230,7 @@ void InstanceView::updateGeometries()
                 if (fVisibility)
                 {
                     cat->collapsed = fVisibility(groupName);
+                    cat->openness = cat->collapsed ? 0.0 : 1.0;
                 }
                 cats.insert(groupName, cat);
                 cat->update();
@@ -248,7 +249,8 @@ bool InstanceView::isIndexHidden(const QModelIndex& index) const
     VisualGroup* cat = category(index);
     if (cat)
     {
-        return cat->collapsed;
+        // Pendant le repli, les cartes restent peintes jusqu a la fin.
+        return cat->collapsed && cat->openness <= 0.0;
     }
     else
     {
@@ -338,6 +340,31 @@ void InstanceView::setViewMode(InstanceViewMode mode)
     {
         return;
     }
+    finishFold();
+    if (isVisible() && AnyMCStyle::animationsEnabled())
+    {
+        constexpr int kModeFadeMs = 220;
+        if (m_modeAnim)
+        {
+            m_modeAnim->stop();
+        }
+        m_modeSnapshot = QPixmap();
+        m_modeSnapshot = viewport()->grab();
+        if (!m_modeAnim)
+        {
+            m_modeAnim = new QVariantAnimation(this);
+            m_modeAnim->setDuration(kModeFadeMs);
+            m_modeAnim->setStartValue(0.0);
+            m_modeAnim->setEndValue(1.0);
+            connect(m_modeAnim, &QVariantAnimation::valueChanged, viewport(),
+                    qOverload<>(&QWidget::update));
+            connect(m_modeAnim, &QVariantAnimation::finished, this, [this]() {
+                m_modeSnapshot = QPixmap();
+                viewport()->update();
+            });
+        }
+        m_modeAnim->start();
+    }
     m_viewMode = mode;
     // Le delegate peint selon le meme mode : on lui branche la bascule.
     if (auto* delegate = qobject_cast<ListViewDelegate*>(itemDelegate()))
@@ -357,6 +384,9 @@ void InstanceView::mousePressEvent(QMouseEvent* event)
 
     QPoint visualPos = event->pos();
     QPoint geometryPos = event->pos() + offset();
+
+    // Le clic vise la disposition finale, pas une etape du pli.
+    finishFold();
 
     QPersistentModelIndex index = indexAt(visualPos);
 
@@ -486,11 +516,7 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
     {
         if (state() == ExpandingState)
         {
-            m_pressedCategory->collapsed = false;
-            emit groupStateChanged(m_pressedCategory->text, false);
-
-            updateGeometries();
-            viewport()->update();
+            setGroupCollapsed(m_pressedCategory, false);
             event->accept();
             m_pressedCategory = nullptr;
             setState(NoState);
@@ -498,11 +524,7 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
         }
         else if (state() == CollapsingState)
         {
-            m_pressedCategory->collapsed = true;
-            emit groupStateChanged(m_pressedCategory->text, true);
-
-            updateGeometries();
-            viewport()->update();
+            setGroupCollapsed(m_pressedCategory, true);
             event->accept();
             m_pressedCategory = nullptr;
             setState(NoState);
@@ -596,6 +618,24 @@ void InstanceView::paintEvent(QPaintEvent* /*event*/)
 
     QPainter painter(this->viewport());
 
+    // Bascule grille/liste : l ancienne disposition s efface, puis la nouvelle
+    // apparait. Superposees, les deux seraient illisibles.
+    qreal reveal = 1.0;
+    if (!m_modeSnapshot.isNull() && m_modeAnim)
+    {
+        constexpr qreal kLeaveShare = 0.35;
+        const qreal progress = m_modeAnim->currentValue().toReal();
+        if (progress < kLeaveShare)
+        {
+            painter.setOpacity(1.0 - progress / kLeaveShare);
+            painter.drawPixmap(0, 0, m_modeSnapshot);
+            return;
+        }
+        const qreal rest = 1.0 - (progress - kLeaveShare) / (1.0 - kLeaveShare);
+        reveal = 1.0 - rest * rest * rest;
+        painter.setOpacity(reveal);
+    }
+
     QStyleOptionViewItem option;
     initViewItemOption(&option);
 
@@ -628,6 +668,11 @@ void InstanceView::paintEvent(QPaintEvent* /*event*/)
         }
         Qt::ItemFlags flags = index.flags();
         option.rect = visualRect(index);
+        // Hors ecran : rien a peindre (les animations repeignent la vue).
+        if (!option.rect.intersects(viewport()->rect()))
+        {
+            continue;
+        }
         option.features |= QStyleOptionViewItem::WrapText;
         if (flags & Qt::ItemIsSelectable && selectionModel()->isSelected(index))
         {
@@ -653,7 +698,24 @@ void InstanceView::paintEvent(QPaintEvent* /*event*/)
         {
             option.state &= ~QStyle::State_Enabled;
         }
-        itemDelegate()->paint(&painter, option, index);
+        const VisualGroup* group = category(index);
+        if (group && group->openness < 1.0)
+        {
+            // Pli en cours : la carte est rognee au corps du groupe.
+            painter.save();
+            painter.setClipRect(0,
+                                group->verticalPosition() +
+                                    group->headerHeight() + 5 -
+                                    verticalOffset(),
+                                wpWidth, group->contentHeight());
+            painter.setOpacity(reveal * group->openness);
+            itemDelegate()->paint(&painter, option, index);
+            painter.restore();
+        }
+        else
+        {
+            itemDelegate()->paint(&painter, option, index);
+        }
     }
 
     /*
@@ -705,6 +767,69 @@ void InstanceView::resizeEvent(QResizeEvent* /*event*/)
         geometryCache.clear();
         updateScrollbar();
         viewport()->update();
+    }
+}
+
+void InstanceView::setGroupCollapsed(VisualGroup* group, bool collapsed)
+{
+    finishFold();
+    const QString name = group->text;
+    const qreal from = group->openness;
+    group->collapsed = collapsed;
+
+    const qreal to = collapsed ? 0.0 : 1.0;
+    if (!AnyMCStyle::animationsEnabled())
+    {
+        setGroupOpenness(name, to);
+        emit groupStateChanged(name, collapsed);
+        return;
+    }
+
+    constexpr int kUnfoldMs = 240;
+    constexpr int kFoldMs = 180;  // sortie plus rapide que l entree
+    if (!m_foldAnim)
+    {
+        m_foldAnim = new QVariantAnimation(this);
+        m_foldAnim->setEasingCurve(QEasingCurve::OutCubic);
+        connect(m_foldAnim, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant& value) {
+                    setGroupOpenness(m_foldGroup, value.toReal());
+                });
+        // Enregistre a la fin : l ecriture sur disque figeait le depart.
+        connect(m_foldAnim, &QVariantAnimation::finished, this, [this]() {
+            emit groupStateChanged(m_foldGroup,
+                                   m_foldAnim->endValue().toReal() <= 0.0);
+        });
+    }
+    m_foldGroup = name;
+    m_foldAnim->setDuration(collapsed ? kFoldMs : kUnfoldMs);
+    m_foldAnim->setStartValue(from);
+    m_foldAnim->setEndValue(to);
+    m_foldAnim->start();
+}
+
+void InstanceView::setGroupOpenness(const QString& name, qreal openness)
+{
+    VisualGroup* group = category(name);
+    if (!group)
+    {
+        return;
+    }
+    group->openness = openness;
+    // Les groupes suivants se deplacent avec le pli.
+    geometryCache.clear();
+    updateScrollbar();
+    viewport()->update();
+}
+
+void InstanceView::finishFold()
+{
+    if (m_foldAnim && m_foldAnim->state() == QAbstractAnimation::Running)
+    {
+        m_foldAnim->stop();
+        const qreal end = m_foldAnim->endValue().toReal();
+        setGroupOpenness(m_foldGroup, end);
+        emit groupStateChanged(m_foldGroup, end <= 0.0);
     }
 }
 

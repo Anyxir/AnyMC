@@ -5,9 +5,14 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
+#include <QRadialGradient>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QVariantAnimation>
+#include <QtMath>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -15,7 +20,17 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "ui/instanceview/InstanceMeta.h"
+#include "ui/themes/AnyMCStyle.h"
 #include "ui/widgets/ElidedLabel.h"
+
+namespace
+{
+// Allumage : seul mouvement long de l application, joue une fois par partie.
+constexpr int kIgniteMs = 700;
+constexpr int kExtinguishMs = 280;
+// Rayon de #playCard (anymc_playcard.qss).
+constexpr qreal kCardRadius = 16.0;
+}  // namespace
 
 PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
 {
@@ -101,12 +116,29 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     // (16px + bord) -> "Dossier"/"Modifier l'instance" etaient coupes. Differe
     // : au moment de la creation, la police QSS n est pas encore appliquee.
     QTimer::singleShot(0, this, [this]() {
-        for (auto* btn : { m_play, m_folder, m_edit })
+        for (auto* btn : { m_folder, m_edit })
         {
-            const int need =
-                QFontMetrics(btn->font()).horizontalAdvance(btn->text()) + (btn == m_play ? 88 : 48);
+            const int need = QFontMetrics(btn->font()).horizontalAdvance(btn->text()) + 48;
             btn->setMinimumWidth(need);
         }
+        fitPlayButton();
+    });
+
+    m_light = new QVariantAnimation(this);
+    m_light->setStartValue(0.0);
+    m_light->setEndValue(1.0);
+    m_light->setEasingCurve(QEasingCurve::OutCubic);
+    connect(m_light, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
+        if (m_running)
+        {
+            m_spread = value.toReal();
+            m_glow = 1.0;
+        }
+        else
+        {
+            m_glow = 1.0 - value.toReal();
+        }
+        update();
     });
 }
 
@@ -130,8 +162,146 @@ QLabel* PlayCard::makeBadge(const QString& text)
     return badge;
 }
 
+void PlayCard::fitPlayButton()
+{
+    // Meme largeur dans les deux etats : les boutons voisins ne bougent pas.
+    const QFontMetrics metrics(m_play->font());
+    m_play->setMinimumWidth(
+        qMax(metrics.horizontalAdvance(tr("Jouer")), metrics.horizontalAdvance(tr("Voir la console"))) + 64);
+}
+
+void PlayCard::updateLastLaunch()
+{
+    if (!m_instance)
+    {
+        m_lastLaunch->clear();
+        return;
+    }
+    if (m_running)
+    {
+        m_lastLaunch->setText(tr("Partie en cours"));
+        return;
+    }
+    const qint64 lastLaunch = m_instance->lastLaunch();
+    if (lastLaunch > 0)
+    {
+        const auto stamp =
+            QLocale::system().toString(QDateTime::fromMSecsSinceEpoch(lastLaunch), QLocale::ShortFormat);
+        m_lastLaunch->setText(tr("Dernier lancement : %1").arg(stamp));
+    }
+    else
+    {
+        m_lastLaunch->setText(tr("Jamais lancée"));
+    }
+}
+
+void PlayCard::applyRunning(bool running, bool animate)
+{
+    const bool changed = running != m_running;
+    m_running = running;
+
+    // Pendant la partie, le meme bouton ouvre la console (Application::launch).
+    m_play->setText(running ? tr("Voir la console") : tr("Jouer"));
+    m_play->setIcon(running ? QIcon() : QIcon(QStringLiteral(":/icons/anymc/scalable/ui-play-on-accent.svg")));
+    if (m_play->property("running").toBool() != running)
+    {
+        for (QWidget* widget : { static_cast<QWidget*>(m_play), static_cast<QWidget*>(m_lastLaunch) })
+        {
+            widget->setProperty("running", running);
+            AnyMCStyle::repolish(widget);
+        }
+    }
+    fitPlayButton();
+    updateLastLaunch();
+
+    if (animate && !changed)
+    {
+        return;
+    }
+    m_light->stop();
+    if (animate && isVisible() && AnyMCStyle::animationsEnabled())
+    {
+        m_light->setDuration(running ? kIgniteMs : kExtinguishMs);
+        m_light->start();
+        return;
+    }
+    m_spread = running ? 1.0 : 0.0;
+    m_glow = running ? 1.0 : 0.0;
+    update();
+}
+
+void PlayCard::paintEvent(QPaintEvent* event)
+{
+    QWidget::paintEvent(event);
+    if (m_glow <= 0.0)
+    {
+        return;
+    }
+
+    // La lumiere part du bouton qui l a declenchee et remplit la carte.
+    const QPointF origin = m_play->geometry().center();
+    const qreal reach = qMax(QLineF(origin, QPointF(width(), 0)).length(),
+                             QLineF(origin, QPointF(0, 0)).length());
+    const auto light = [this](qreal alpha) {
+        QColor color(0x1b, 0xd9, 0x6a);
+        color.setAlphaF(float(qBound(0.0, alpha * m_glow, 1.0)));
+        return color;
+    };
+    // Lueur au repos : vive pres du bouton, presque nulle au bord. Le front
+    // est plus vif et s eteint en arrivant.
+    const auto gradient = [&](qreal nearAlpha, qreal farAlpha, qreal frontAlpha) {
+        QRadialGradient fill(origin, reach);
+        const auto rest = [&](qreal at) { return nearAlpha + (farAlpha - nearAlpha) * at; };
+        fill.setColorAt(0.0, light(rest(0.0)));
+        if (m_spread >= 1.0)
+        {
+            fill.setColorAt(1.0, light(rest(1.0)));
+            return fill;
+        }
+        constexpr qreal kFrontWidth = 0.18;
+        const qreal front = m_spread * (1.0 - kFrontWidth);
+        if (front > 0.0)
+        {
+            fill.setColorAt(front * 0.6, light(rest(front * 0.6)));
+            fill.setColorAt(front, light(rest(front) + frontAlpha * (1.0 - m_spread)));
+        }
+        // Le bord exterieur du front se fond dans l etat final en arrivant.
+        const qreal ahead = rest(1.0) * m_spread * m_spread;
+        fill.setColorAt(front + kFrontWidth, light(ahead));
+        if (front + kFrontWidth < 1.0)
+        {
+            fill.setColorAt(1.0, light(0.0));
+        }
+        return fill;
+    };
+
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    painter.setBrush(gradient(0.20, 0.04, 0.22));
+    painter.setPen(QPen(QBrush(gradient(0.75, 0.40, 0.25)), 1.0));
+    painter.drawRoundedRect(box, kCardRadius, kCardRadius);
+}
+
 void PlayCard::setInstance(BaseInstance* instance)
 {
+    if (m_instance != instance)
+    {
+        if (m_instance)
+        {
+            disconnect(m_instance, &BaseInstance::runningStatusChanged, this, nullptr);
+        }
+        m_instance = instance;
+        if (instance)
+        {
+            connect(instance, &BaseInstance::runningStatusChanged, this,
+                    [this](bool running) { applyRunning(running, true); });
+        }
+        // Autre instance : son etat est montre tel quel, sans rejouer
+        // l allumage.
+        applyRunning(instance && instance->isRunning(), false);
+    }
+
     // Les badges sont reconstruits a chaque instance.
     while (m_badges->count() > 0)
     {
@@ -217,21 +387,8 @@ void PlayCard::setInstance(BaseInstance* instance)
     }
     m_badges->addStretch(1);
 
-    const qint64 lastLaunch = instance->lastLaunch();
-    if (lastLaunch > 0)
-    {
-        const auto stamp =
-            QLocale::system().toString(QDateTime::fromMSecsSinceEpoch(lastLaunch), QLocale::ShortFormat);
-        m_lastLaunch->setText(tr("Dernier lancement : %1").arg(stamp));
-        m_lastLaunch->show();
-    }
-    else
-    {
-        m_lastLaunch->setText(tr("Jamais lancée"));
-        m_lastLaunch->show();
-    }
+    updateLastLaunch();
 
-    m_play->setText(tr("Jouer"));
     m_folder->setText(tr("Dossier"));
     m_edit->setText(tr("Modifier l'instance"));
     m_play->setEnabled(true);

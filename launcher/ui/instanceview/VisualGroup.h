@@ -52,6 +52,8 @@ struct VisualGroup
     InstanceView* view = nullptr;
     QString text;
     bool collapsed = false;
+    /// 0 = replie, 1 = deplie ; intermediaire pendant l'animation de pli.
+    qreal openness = 1.0;
     QVector<VisualRow> rows;
     int firstItemIndex = 0;
     int m_verticalPosition = 0;

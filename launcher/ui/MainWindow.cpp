@@ -1425,7 +1425,13 @@ public:
             box->insertWidget(6, homeEmptyLink);
         }
         connect(playCard, &PlayCard::playRequested, MainWindow,
-                [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionLaunchInstance_triggered"); });
+                [MainWindow]() {
+                    // Lance, ou ouvre la console si la partie tourne deja.
+                    if (MainWindow->m_selectedInstance)
+                    {
+                        MainWindow->activateInstance(MainWindow->m_selectedInstance);
+                    }
+                });
         connect(playCard, &PlayCard::editRequested, MainWindow,
                 [MainWindow]() { QMetaObject::invokeMethod(MainWindow, "on_actionEditInstance_triggered"); });
         connect(playCard, &PlayCard::folderRequested, MainWindow,

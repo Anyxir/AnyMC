@@ -8,6 +8,7 @@
  */
 #pragma once
 
+#include <QPointer>
 #include <QWidget>
 
 class BaseInstance;
@@ -15,6 +16,7 @@ class ElidedLabel;
 class QLabel;
 class QPushButton;
 class QHBoxLayout;
+class QVariantAnimation;
 
 class PlayCard : public QWidget
 {
@@ -29,7 +31,24 @@ signals:
     void editRequested();
     void folderRequested();
 
+protected:
+    /*! Lumiere de lancement, entre le fond QSS et le contenu. */
+    void paintEvent(QPaintEvent* event) override;
+
 private:
+    /*! Bouton, ligne d etat et lumiere selon que le jeu tourne ou non. */
+    void applyRunning(bool running, bool animate);
+    void fitPlayButton();
+    void updateLastLaunch();
+
+    QPointer<BaseInstance> m_instance;
+    bool m_running = false;
+    // Allumage : front de lumiere parti du bouton (0..1), puis intensite de
+    // la lueur qui reste tant que le jeu tourne (0..1). Rien ne boucle.
+    QVariantAnimation* m_light = nullptr;
+    qreal m_spread = 0.0;
+    qreal m_glow = 0.0;
+
     QLabel* makeBadge(const QString& text);
 
     QLabel* m_icon = nullptr;

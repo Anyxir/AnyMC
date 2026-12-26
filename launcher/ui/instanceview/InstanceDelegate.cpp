@@ -419,7 +419,7 @@ void ListViewDelegate::paint(QPainter* painter,
     QStyleOptionViewItem opt = option;
     initStyleOption(&opt, index);
     painter->save();
-    painter->setClipRect(opt.rect);
+    painter->setClipRect(opt.rect, Qt::IntersectClip);
 
     opt.features |= QStyleOptionViewItem::WrapText;
     opt.text = index.data().toString();
@@ -571,7 +571,7 @@ void ListViewDelegate::paintGridCard(QPainter* painter,
         if (instance && !instance->isRunning())
         {
             painter->save();
-            painter->setOpacity(hover);
+            painter->setOpacity(painter->opacity() * hover);
             paintPlayButton(painter, opt);
             painter->restore();
         }
@@ -716,7 +716,7 @@ void ListViewDelegate::paintListRow(QPainter* painter,
     if (hoverLevel(opt, index) > 0.0)
     {
         painter->save();
-        painter->setOpacity(hoverLevel(opt, index));
+        painter->setOpacity(painter->opacity() * hoverLevel(opt, index));
         painter->setRenderHint(QPainter::Antialiasing, true);
         painter->setBrush(opt.palette.color(QPalette::AlternateBase));
         painter->setPen(Qt::NoPen);

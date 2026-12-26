@@ -7,7 +7,8 @@
 
 namespace
 {
-// Glissement horizontal d'entree (spec 4.1 : fade + glissement 10 px).
+// Glissement d'entree (spec 4.1 : fade + glissement 10 px), dans le sens du
+// menu lateral : une section plus bas arrive du bas, plus haut du haut.
 constexpr int kSlidePx = 10;
 // Duree (spec 2.7 : 260 ms outCubic pour les transitions de navigation).
 constexpr int kDurationMs = 260;
@@ -29,6 +30,7 @@ void SectionTransition::switchTo(int index)
     finishRunningAnimation();
 
     auto* previous = currentWidget();
+    const int direction = index > currentIndex() ? 1 : -1;
     setCurrentIndex(index);
     auto* next = currentWidget();
     if (!previous || !next || previous == next)
@@ -59,7 +61,7 @@ void SectionTransition::switchTo(int index)
 
     m_slide = new QPropertyAnimation(next, "pos", this);
     m_slide->setDuration(kDurationMs);
-    m_slide->setStartValue(m_origin + QPoint(kSlidePx, 0));
+    m_slide->setStartValue(m_origin + QPoint(0, direction * kSlidePx));
     m_slide->setEndValue(m_origin);
 
     // Meme courbe pour les deux canaux : outCubic (spec 2.7).
@@ -93,6 +95,8 @@ void SectionTransition::finishRunningAnimation()
     if (m_animated)
     {
         m_animated->setGraphicsEffect(nullptr);
+        // Interrompue en plein glissement, la page resterait decalee.
+        m_animated->move(m_origin);
         m_animated = nullptr;
     }
     if (m_fade)

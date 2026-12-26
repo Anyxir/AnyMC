@@ -78,5 +78,21 @@ void SectionTransitionTest::test_outOfOrderSwitchKeepsStackConsistent()
     delete stack;
 }
 
+void SectionTransitionTest::test_interruptedSlideRestoresPosition()
+{
+    // Changer de section pendant le glissement ne doit laisser aucune page
+    // decalee.
+    auto* stack = makeStack(3);
+    stack->resize(200, 200);
+    stack->show();
+    const QPoint origin = stack->widget(0)->pos();
+    stack->switchTo(1);
+    QTest::qWait(30);
+    stack->switchTo(2);
+    QCOMPARE(stack->widget(1)->pos(), origin);
+    QTRY_COMPARE(stack->widget(2)->pos(), origin);
+    delete stack;
+}
+
 QTEST_MAIN(SectionTransitionTest)
 #include "SectionTransition_test.moc"

@@ -31,6 +31,8 @@ private:
     void enqueue(const char* variant, const char* iconName,
                  const QString& message, int autoCloseMs);
     void restack();
+    /*! Entree : glissement depuis le bord + fondu (spec 6). */
+    void animateIn(QFrame* toast);
     void dismiss(QFrame* toast);
 
     QVBoxLayout* m_layout;

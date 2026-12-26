@@ -11,7 +11,9 @@
 #include <QLabel>
 #include <QPropertyAnimation>
 #include <QPushButton>
+#include <QStatusBar>
 #include <QTimer>
+#include <QVariantAnimation>
 #include <QVBoxLayout>
 
 #include <QPointer>
@@ -26,6 +28,8 @@ constexpr int kMaxTextWidth = 320;
 constexpr int kMaxToasts = 3;
 // Mouvement : apparition 180 ms outCubic (spec 2.7) ; 0 = instantane.
 constexpr int kFadeMs = 180;
+// Glissement lateral d entree (spec 6), depuis le bord de la fenetre.
+constexpr int kSlidePx = 16;
 // Sortie plus rapide que l entree (spec 6 : toast 180 / 120 ms).
 constexpr int kFadeOutMs = 120;
 }  // namespace
@@ -37,7 +41,9 @@ AnyMCToast::AnyMCToast(QWidget* parent)
     setAttribute(Qt::WA_TransparentForMouseEvents, false);
 
     m_layout = new QVBoxLayout(this);
-    m_layout->setContentsMargins(0, 0, 0, 0);
+    // L ecart au bord fait partie de l hote : le toast y glisse sans etre
+    // rogne.
+    m_layout->setContentsMargins(0, 0, kEdgeMargin, 0);
     m_layout->setSpacing(8);
     m_layout->addStretch(1);
 
@@ -106,6 +112,10 @@ void AnyMCToast::enqueue(const char* variant, const char* iconName,
     text->setObjectName(QStringLiteral("toastMessage"));
     text->setWordWrap(true);
     text->setMaximumWidth(kMaxTextWidth);
+    // Un QLabel a retour a la ligne se fait etroit : on lui donne la largeur de
+    // son texte, dans la limite prevue.
+    text->ensurePolished();
+    text->setMinimumWidth(qMin(kMaxTextWidth, text->fontMetrics().horizontalAdvance(message) + 2));
     row->addWidget(text, 1);
 
     auto* close = new QPushButton(toast);
@@ -132,6 +142,33 @@ void AnyMCToast::enqueue(const char* variant, const char* iconName,
     }
 
     restack();
+    animateIn(toast);
+}
+
+void AnyMCToast::animateIn(QFrame* toast)
+{
+    if (!AnyMCStyle::animationsEnabled()) {
+        return;
+    }
+    auto* effect = new QGraphicsOpacityEffect(toast);
+    effect->setOpacity(0.0);
+    toast->setGraphicsEffect(effect);
+    auto* enter = new QVariantAnimation(toast);
+    enter->setObjectName(QStringLiteral("toastEnter"));
+    enter->setDuration(kFadeMs);
+    enter->setStartValue(0.0);
+    enter->setEndValue(1.0);
+    enter->setEasingCurve(QEasingCurve::OutCubic);
+    // y vient du layout (la pile peut bouger entre-temps), x de l animation.
+    connect(enter, &QVariantAnimation::valueChanged, toast,
+            [toast, effect](const QVariant& value) {
+                const qreal shown = value.toReal();
+                effect->setOpacity(shown);
+                toast->move(qRound((1.0 - shown) * kSlidePx), toast->y());
+            });
+    connect(enter, &QVariantAnimation::finished, toast,
+            [toast]() { toast->setGraphicsEffect(nullptr); });
+    enter->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
 void AnyMCToast::restack()
@@ -139,8 +176,11 @@ void AnyMCToast::restack()
     m_layout->activate();
     adjustSize();
     if (auto* window = parentWidget()) {
-        move(window->width() - width() - kEdgeMargin,
-             window->height() - height() - kEdgeMargin);
+        // Au-dessus de la barre d etat, pour ne pas masquer ses boutons.
+        const auto* bar = window->findChild<QStatusBar*>(QString(), Qt::FindDirectChildrenOnly);
+        const int reserved = bar && bar->isVisible() ? bar->height() : 0;
+        move(window->width() - width(),
+             window->height() - height() - reserved - kEdgeMargin);
     }
     raise();
 }
@@ -150,9 +190,14 @@ void AnyMCToast::dismiss(QFrame* toast)
     if (!toast || !toast->parentWidget()) {
         return;
     }
-    if (toast->graphicsEffect()) {
+    if (toast->property("closing").toBool()) {
         // Fermeture deja en cours (clic + minuteur simultanes).
         return;
+    }
+    toast->setProperty("closing", true);
+    // Ferme pendant son entree : l effet ci-dessous remplace le sien.
+    if (auto* enter = toast->findChild<QVariantAnimation*>(QStringLiteral("toastEnter"))) {
+        enter->stop();
     }
     if (!AnyMCStyle::animationsEnabled()) {
         // Reduced-motion (spec 2.7) : disparition immediate.

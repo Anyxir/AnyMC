@@ -13,4 +13,5 @@ private slots:
     void test_switchToInvalidIndexIsNoop();
     void test_indexAvailableImmediatelyAfterSwitch();
     void test_outOfOrderSwitchKeepsStackConsistent();
+    void test_interruptedSlideRestoresPosition();
 };

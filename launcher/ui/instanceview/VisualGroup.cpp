@@ -60,7 +60,8 @@ VisualGroup::VisualGroup(const QString& text, InstanceView* view)
 }
 
 VisualGroup::VisualGroup(const VisualGroup* other)
-    : view(other->view), text(other->text), collapsed(other->collapsed)
+    : view(other->view), text(other->text), collapsed(other->collapsed),
+      openness(other->openness)
 {
 }
 
@@ -191,16 +192,13 @@ void VisualGroup::drawHeader(QPainter* painter,
     painter->setPen(chevron);
     painter->setBrush(Qt::NoBrush);
     const QPointF c(box.left() + 9.0, centerY + 0.5);
-    if (collapsed)
-    {
-        painter->drawPolyline(QPolygonF(
-            { c + QPointF(-2, -4), c + QPointF(2, 0), c + QPointF(-2, 4) }));
-    }
-    else
-    {
-        painter->drawPolyline(QPolygonF(
-            { c + QPointF(-4, -2), c + QPointF(0, 2), c + QPointF(4, -2) }));
-    }
+    // Pointe a droite replie, vers le bas deplie ; tourne avec le pli.
+    painter->save();
+    painter->translate(c);
+    painter->rotate(90.0 * openness);
+    painter->drawPolyline(
+        QPolygonF({ QPointF(-2, -4), QPointF(2, 0), QPointF(-2, 4) }));
+    painter->restore();
 
     int count = 0;
     for (const auto& row : std::as_const(rows))
@@ -263,12 +261,8 @@ int VisualGroup::headerHeight() const
 
 int VisualGroup::contentHeight() const
 {
-    if (collapsed)
-    {
-        return 0;
-    }
     auto last = rows[numRows() - 1];
-    return last.top + last.height;
+    return qRound((last.top + last.height) * openness);
 }
 
 int VisualGroup::numRows() const

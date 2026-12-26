@@ -64,6 +64,22 @@
     background-color: #17b85b;
 }
 
+/* Partie en cours : l action devient secondaire, la carte porte la lumiere. */
+#playCardPlay[running="true"] {
+    background-color: rgba(6, 21, 12, 120);
+    border-color: #1bd96a;
+    color: #f3f6f5;
+}
+
+#playCardPlay[running="true"]:hover {
+    background-color: #17422a;
+}
+
+#playLastLaunch[running="true"] {
+    color: #1bd96a;
+    font-weight: 600;
+}
+
 #playCardPlay:disabled {
     background-color: #20262a;
     border-color: #2c3437;
