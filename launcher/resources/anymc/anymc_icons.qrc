@@ -84,6 +84,8 @@
         <file>scalable/photo.svg</file>
         <file>scalable/play.svg</file>
         <file>scalable/plus.svg</file>
+        <file>scalable/skins.svg</file>
+        <file>scalable/logo-or.svg</file>
         <file>scalable/power.svg</file>
         <file>scalable/precedent.svg</file>
         <file>scalable/puzzlepiece-extension.svg</file>
@@ -125,6 +127,7 @@
         <file>scalable/ui-switch-on.svg</file>
         <file>scalable/liste.svg</file>
         <file>scalable/ui-play-on-accent.svg</file>
+        <file>scalable/ui-play-accent.svg</file>
         <file>scalable/java.svg</file>
         <file>scalable/language.svg</file>
         <file>scalable/instance-settings.svg</file>

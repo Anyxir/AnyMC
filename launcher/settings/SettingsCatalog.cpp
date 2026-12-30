@@ -80,9 +80,6 @@ QList<SettingsCatalog::Entry> buildEntries()
     add("launcher-settings", "ModMetadataDisabled", false);
     add("launcher-settings", "DefaultModPlatform", QStringLiteral("modrinth"));
     add("launcher-settings", "IgnoreNonModrinthDownloadsWarning", false);
-    add("launcher-settings", "CatStyle", QStringLiteral("BackgroundCat"));
-    add("launcher-settings", "CatPosition", QStringLiteral("top right"));
-    add("launcher-settings", "ShowCatButton", true);
 
     // minecraft-settings (MinecraftPage)
     add("minecraft-settings", "LaunchMaximized", false);
@@ -99,6 +96,7 @@ QList<SettingsCatalog::Entry> buildEntries()
     add("minecraft-settings", "CloseAfterLaunch", false);
     add("minecraft-settings", "QuitAfterGameStop", false);
     add("minecraft-settings", "UseLoki", false);
+    add("minecraft-settings", "AutoBackupWorlds", true);
 
     // java-settings (JavaPage)
     add("java-settings", "MinMemAlloc", 512);
@@ -142,6 +140,7 @@ QList<SettingsCatalog::Entry> buildEntries()
     add("apis", "FlameKeyOverride", QString());
     add("apis", "UserAgentOverride", QString());
     add("apis", "ModrinthToken", QString());
+    add("apis", "DiscordApplicationId", QString());
 
     // anymc-options (OptionsSyncPage)
     add("anymc-options", "SelectedInstance", QString());

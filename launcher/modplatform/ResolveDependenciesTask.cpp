@@ -32,11 +32,13 @@ constexpr int max_dependencies = 100;
 
 ResolveDependenciesTask::ResolveDependenciesTask(QList<Selected> selected,
                                                  BaseInstance* instance,
-                                                 QList<Mod*> installed)
+                                                 QList<Mod*> installed,
+                                                 QStringList installedProjects)
     : Task(nullptr),
       m_selected(std::move(selected)),
       m_instance(instance),
-      m_installed(std::move(installed))
+      m_installed(std::move(installed)),
+      m_installed_projects(std::move(installedProjects))
 {
 }
 
@@ -99,6 +101,11 @@ void ResolveDependenciesTask::executeTask()
             m_known.insert(projectKey(metadata->provider, metadata->api_url,
                                       metadata->project_id.toString()));
         }
+    }
+    for (const auto& project : std::as_const(m_installed_projects))
+    {
+        const auto& pack = m_selected.first().pack;
+        m_known.insert(projectKey(pack.provider, pack.apiUrl, project));
     }
     for (const auto& selected : std::as_const(m_selected))
     {

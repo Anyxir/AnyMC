@@ -1,24 +1,19 @@
 #include "PlayCard.h"
 
-#include <QDateTime>
+#include <QFile>
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLocale>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPushButton>
 #include <QRadialGradient>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
-#include <QtMath>
 
 #include "Application.h"
 #include "BaseInstance.h"
 #include "icons/IconList.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
 #include "ui/instanceview/InstanceMeta.h"
 #include "ui/themes/AnyMCStyle.h"
 #include "ui/widgets/ElidedLabel.h"
@@ -28,14 +23,14 @@ namespace
 // Allumage : seul mouvement long de l application, joue une fois par partie.
 constexpr int kIgniteMs = 700;
 constexpr int kExtinguishMs = 280;
-// Rayon de #playCard (anymc_playcard.qss).
-constexpr qreal kCardRadius = 16.0;
+constexpr int kIconSize = 42;
+constexpr int kDockWidth = 620;
 }  // namespace
 
-PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
+PlayCard::PlayCard(QWidget* parent) : GlassPanel(999, parent)
 {
     setObjectName(QStringLiteral("playCard"));
-    setAttribute(Qt::WA_StyledBackground, true);
+    setFixedWidth(kDockWidth);
     QFile styleFile(":/themes/anymc_playcard.qss");
     if (styleFile.open(QFile::ReadOnly | QFile::Text))
     {
@@ -47,82 +42,43 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     }
 
     auto root = new QHBoxLayout(this);
-    root->setContentsMargins(24, 24, 24, 24);
-    root->setSpacing(24);
+    root->setContentsMargins(kShadow + 18, kShadow + 9, kShadow + 9, kShadow + 9);
+    root->setSpacing(8);
 
     m_icon = new QLabel(this);
     m_icon->setObjectName(QStringLiteral("playCardIcon"));
-    m_icon->setFixedSize(104, 104);
+    m_icon->setFixedSize(kIconSize, kIconSize);
     m_icon->setAlignment(Qt::AlignCenter);
-    root->addWidget(m_icon, 0, Qt::AlignTop);
+    root->addWidget(m_icon);
+    root->addSpacing(6);
 
     auto column = new QVBoxLayout();
-    column->setSpacing(8);
-
+    column->setSpacing(1);
     m_title = new ElidedLabel(this);
     m_title->setObjectName(QStringLiteral("playCardTitle"));
-    column->addWidget(m_title);
-
-    m_subtitle = new ElidedLabel(this);
-    m_subtitle->setObjectName(QStringLiteral("playCardSubtitle"));
-    column->addWidget(m_subtitle);
-
-    // Badges version MC / loader / type (spec 5.1) : rangee de pastilles.
-    m_badges = new QHBoxLayout();
-    m_badges->setSpacing(6);
-    m_badges->setObjectName(QStringLiteral("playBadges"));
-    column->addLayout(m_badges);
-
-    m_lastLaunch = new QLabel(this);
-    m_lastLaunch->setObjectName(QStringLiteral("playLastLaunch"));
-    column->addWidget(m_lastLaunch);
-    column->addSpacing(8);
-
-    auto actions = new QHBoxLayout();
-    actions->setSpacing(8);
-
-    m_play = new QPushButton(this);
-    m_play->setObjectName(QStringLiteral("playCardPlay"));
-    m_play->setDefault(true);
-    connect(m_play, &QPushButton::clicked, this, &PlayCard::playRequested);
-    m_play->setCursor(Qt::PointingHandCursor);
-    m_play->setIcon(QIcon(QStringLiteral(":/icons/anymc/scalable/ui-play-on-accent.svg")));
-    actions->addWidget(m_play);
-
-    m_folder = new QPushButton(this);
-    m_folder->setObjectName(QStringLiteral("playCardFolder"));
-    connect(m_folder, &QPushButton::clicked, this, &PlayCard::folderRequested);
-    actions->addWidget(m_folder);
-
-    m_edit = new QPushButton(this);
-    m_edit->setObjectName(QStringLiteral("playCardEdit"));
-    connect(m_edit, &QPushButton::clicked, this, &PlayCard::editRequested);
-    actions->addWidget(m_edit);
-    actions->addStretch(1);
-
-    column->addLayout(actions);
     column->addStretch(1);
-
+    column->addWidget(m_title);
+    m_meta = new ElidedLabel(this);
+    m_meta->setObjectName(QStringLiteral("playCardMeta"));
+    column->addWidget(m_meta);
+    column->addStretch(1);
     root->addLayout(column, 1);
 
-    // Etat vide de la carte : rien a lancer pour l instant.
-    m_play->setText(tr("Jouer"));
-    m_folder->setText(tr("Dossier"));
-    m_edit->setText(tr("Modifier l'instance"));
-    m_play->setEnabled(false);
-    m_folder->setEnabled(false);
-    m_edit->setEnabled(false);
-    // Marge de securite : le sizeHint du QPushButton ignore le padding QSS
-    // (16px + bord) -> "Dossier"/"Modifier l'instance" etaient coupes. Differe
-    // : au moment de la creation, la police QSS n est pas encore appliquee.
-    QTimer::singleShot(0, this, [this]() {
-        for (auto* btn : { m_folder, m_edit })
-        {
-            const int need = QFontMetrics(btn->font()).horizontalAdvance(btn->text()) + 48;
-            btn->setMinimumWidth(need);
-        }
-        fitPlayButton();
-    });
+    m_edit = new QPushButton(tr("Gérer"), this);
+    m_edit->setObjectName(QStringLiteral("playCardEdit"));
+    m_edit->setCursor(Qt::PointingHandCursor);
+    connect(m_edit, &QPushButton::clicked, this, &PlayCard::editRequested);
+    root->addWidget(m_edit);
+
+    m_play = new QPushButton(tr("Jouer"), this);
+    m_play->setObjectName(QStringLiteral("playCardPlay"));
+    m_play->setCursor(Qt::PointingHandCursor);
+    m_play->setIcon(QIcon(QStringLiteral(":/icons/anymc/scalable/ui-play-on-accent.svg")));
+    connect(m_play, &QPushButton::clicked, this, &PlayCard::playRequested);
+    root->addWidget(m_play);
+
+    // Differe : la police de la feuille de style n est pas encore appliquee.
+    QTimer::singleShot(0, this, &PlayCard::fitPlayButton);
 
     m_light = new QVariantAnimation(this);
     m_light->setStartValue(0.0);
@@ -142,26 +98,6 @@ PlayCard::PlayCard(QWidget* parent) : QWidget(parent)
     });
 }
 
-QLabel* PlayCard::makeBadge(const QString& text)
-{
-    auto* badge = new QLabel(text, this);
-    badge->setObjectName(QStringLiteral("playBadge"));
-    badge->setAlignment(Qt::AlignCenter);
-    // Pastille compacte : sans Fixed, la pastille s etire sur toute la
-    // rangee et ressemble a un champ de saisie.
-    badge->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    // Marge de securite : le sizeHint du QLabel sous-estime le rendu reel
-    // (padding QSS + gras) -> le texte des pastilles etait coupe. On
-    // recalcule apres polish, quand la police QSS est effective.
-    QTimer::singleShot(0, badge, [badge]() {
-        const int need =
-            QFontMetrics(badge->font()).horizontalAdvance(badge->text()) + 22;
-        if (badge->width() < need)
-            badge->setFixedWidth(need);
-    });
-    return badge;
-}
-
 void PlayCard::fitPlayButton()
 {
     // Meme largeur dans les deux etats : les boutons voisins ne bougent pas.
@@ -170,29 +106,32 @@ void PlayCard::fitPlayButton()
         qMax(metrics.horizontalAdvance(tr("Jouer")), metrics.horizontalAdvance(tr("Voir la console"))) + 64);
 }
 
-void PlayCard::updateLastLaunch()
+void PlayCard::updateMeta()
 {
     if (!m_instance)
     {
-        m_lastLaunch->clear();
+        m_meta->clear();
         return;
     }
+    // Une description plus longue que la version porte un etat (plantage,
+    // version cassee) ou un temps de jeu : elle va en infobulle.
+    setToolTip(m_instance->getStatusbarDescription());
     if (m_running)
     {
-        m_lastLaunch->setText(tr("Partie en cours"));
+        m_meta->setFullText(tr("Partie en cours"));
         return;
     }
-    const qint64 lastLaunch = m_instance->lastLaunch();
-    if (lastLaunch > 0)
+    if (m_instance->hasVersionBroken())
     {
-        const auto stamp =
-            QLocale::system().toString(QDateTime::fromMSecsSinceEpoch(lastLaunch), QLocale::ShortFormat);
-        m_lastLaunch->setText(tr("Dernier lancement : %1").arg(stamp));
+        m_meta->setFullText(m_instance->getStatusbarDescription());
+        return;
     }
-    else
-    {
-        m_lastLaunch->setText(tr("Jamais lancée"));
-    }
+    const QString stamp = InstanceMeta::lastLaunchStamp(m_instance);
+    m_meta->setFullText(
+        QStringList{InstanceMeta::versionLabel(m_instance),
+                    InstanceMeta::loaderDisplayName(InstanceMeta::loaderLabel(m_instance)),
+                    stamp.isEmpty() ? tr("jamais lancée") : stamp}
+            .join(QStringLiteral(", ")));
 }
 
 void PlayCard::applyRunning(bool running, bool animate)
@@ -205,14 +144,14 @@ void PlayCard::applyRunning(bool running, bool animate)
     m_play->setIcon(running ? QIcon() : QIcon(QStringLiteral(":/icons/anymc/scalable/ui-play-on-accent.svg")));
     if (m_play->property("running").toBool() != running)
     {
-        for (QWidget* widget : { static_cast<QWidget*>(m_play), static_cast<QWidget*>(m_lastLaunch) })
+        for (QWidget* widget : { static_cast<QWidget*>(m_play), static_cast<QWidget*>(m_meta) })
         {
             widget->setProperty("running", running);
             AnyMCStyle::repolish(widget);
         }
     }
     fitPlayButton();
-    updateLastLaunch();
+    updateMeta();
 
     if (animate && !changed)
     {
@@ -232,7 +171,7 @@ void PlayCard::applyRunning(bool running, bool animate)
 
 void PlayCard::paintEvent(QPaintEvent* event)
 {
-    QWidget::paintEvent(event);
+    GlassPanel::paintEvent(event);
     if (m_glow <= 0.0)
     {
         return;
@@ -243,7 +182,7 @@ void PlayCard::paintEvent(QPaintEvent* event)
     const qreal reach = qMax(QLineF(origin, QPointF(width(), 0)).length(),
                              QLineF(origin, QPointF(0, 0)).length());
     const auto light = [this](qreal alpha) {
-        QColor color(0x1b, 0xd9, 0x6a);
+        QColor color(0xec, 0xca, 0x7c);
         color.setAlphaF(float(qBound(0.0, alpha * m_glow, 1.0)));
         return color;
     };
@@ -277,10 +216,9 @@ void PlayCard::paintEvent(QPaintEvent* event)
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    painter.setBrush(gradient(0.20, 0.04, 0.22));
-    painter.setPen(QPen(QBrush(gradient(0.75, 0.40, 0.25)), 1.0));
-    painter.drawRoundedRect(box, kCardRadius, kCardRadius);
+    painter.setBrush(gradient(0.30, 0.06, 0.26));
+    painter.setPen(QPen(QBrush(gradient(0.85, 0.45, 0.25)), 1.0));
+    painter.drawRoundedRect(glassRect(), glassRadius(), glassRadius());
 }
 
 void PlayCard::setInstance(BaseInstance* instance)
@@ -302,96 +240,19 @@ void PlayCard::setInstance(BaseInstance* instance)
         applyRunning(instance && instance->isRunning(), false);
     }
 
-    // Les badges sont reconstruits a chaque instance.
-    while (m_badges->count() > 0)
-    {
-        auto* item = m_badges->takeAt(0);
-        if (auto* widget = item->widget())
-        {
-            widget->deleteLater();
-        }
-        delete item;
-    }
-
+    m_play->setEnabled(instance);
+    m_edit->setEnabled(instance);
+    updateMeta();
     if (!instance)
     {
         m_icon->clear();
-        m_title->setFullText(tr("Aucune instance sélectionnée"));
-        m_subtitle->setFullText(tr("Choisissez une instance dans la page Instances pour la lancer."));
-        m_subtitle->show();
-        m_lastLaunch->clear();
-        m_play->setEnabled(false);
-        m_folder->setEnabled(false);
-        m_edit->setEnabled(false);
+        m_title->setFullText(tr("Choisis une instance"));
+        setToolTip(QString());
         return;
     }
 
-    // Les icones integrees font 32 px : agrandies au plus proche voisin, le
-    // pixel art reste net ; les images plus grandes sont lissees.
-    QPixmap icon = APPLICATION->icons()->getIcon(instance->iconKey()).pixmap(72, 72);
-    if (!icon.isNull() && icon.width() < 72 && icon.height() < 72)
-    {
-        const bool pixelArt = icon.width() <= 32 && icon.height() <= 32;
-        icon = icon.scaled(pixelArt ? QSize(64, 64) : QSize(72, 72), Qt::KeepAspectRatio,
-                           pixelArt ? Qt::FastTransformation : Qt::SmoothTransformation);
-    }
-    m_icon->setPixmap(icon);
+    // Les icones integrees font 32 px : gardees telles quelles, le pixel art
+    // reste net.
+    m_icon->setPixmap(APPLICATION->icons()->getIcon(instance->iconKey()).pixmap(kIconSize, kIconSize));
     m_title->setFullText(instance->name());
-    // « Minecraft 1.21 » seul repete la pastille de version : la ligne ne
-    // sert que si elle ajoute un temps de jeu ou un etat (plantage).
-    const QString description = instance->getStatusbarDescription();
-    m_subtitle->setFullText(description);
-    m_subtitle->setVisible(description.contains(QLatin1Char(',')) || instance->hasVersionBroken());
-
-    // Badges : version Minecraft, loader, type (pack gere ou instance).
-    QStringList badges;
-    QString loaderText;
-    QString mcVersion;
-    auto mcInstance = dynamic_cast<MinecraftInstance*>(instance);
-    if (mcInstance && mcInstance->getPackProfile())
-    {
-        auto profile = mcInstance->getPackProfile();
-        auto mc = profile->getComponent("net.minecraft");
-        if (mc)
-        {
-            mcVersion = mc->getVersion().isEmpty() ? mc->getName() : mc->getVersion();
-        }
-        auto loaders = profile->getModLoaders();
-        if (loaders != ModAPI::Unspecified)
-        {
-            QStringList names;
-            const ModAPI::ModLoaderType all[] = {ModAPI::Forge, ModAPI::NeoForge, ModAPI::Fabric,
-                                                 ModAPI::Quilt, ModAPI::LiteLoader, ModAPI::Cauldron};
-            for (auto type : all)
-            {
-                if (loaders.testFlag(type))
-                {
-                    names << ModAPI::getModLoaderString(type);
-                }
-            }
-            loaderText = InstanceMeta::loaderDisplayName(names.join(" + "));
-        }
-    }
-    if (!mcVersion.isEmpty())
-    {
-        badges << mcVersion;
-    }
-    if (!loaderText.isEmpty())
-    {
-        badges << loaderText;
-    }
-    badges << (instance->isManagedPack() ? instance->getManagedPackType() : tr("Instance"));
-    for (const auto& text : badges)
-    {
-        m_badges->addWidget(makeBadge(text));
-    }
-    m_badges->addStretch(1);
-
-    updateLastLaunch();
-
-    m_folder->setText(tr("Dossier"));
-    m_edit->setText(tr("Modifier l'instance"));
-    m_play->setEnabled(true);
-    m_folder->setEnabled(true);
-    m_edit->setEnabled(true);
 }

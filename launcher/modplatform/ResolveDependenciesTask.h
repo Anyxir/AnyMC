@@ -49,7 +49,8 @@ public:
     };
 
     ResolveDependenciesTask(QList<Selected> selected, BaseInstance* instance,
-                            QList<Mod*> installed);
+                            QList<Mod*> installed,
+                            QStringList installedProjects = {});
 
     const QList<Resolved>& resolved() const
     {
@@ -111,6 +112,8 @@ private:
     QList<Selected> m_selected;
     BaseInstance* m_instance;
     QList<Mod*> m_installed;
+    // Installed without metadata, from where the first picked mod comes
+    QStringList m_installed_projects;
 
     QString m_minecraft_version;
     ModAPI::ModLoaderTypes m_loaders;

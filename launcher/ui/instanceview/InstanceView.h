@@ -184,7 +184,7 @@ private:
     int m_categoryMargin = 8;
     int m_spacing = 12;
     // Largeur d une carte en mode grille (spec 5.2 : 200x220 minimum).
-    int m_itemWidth = 200;
+    int m_itemWidth = 248;
     int m_currentItemsPerRow = -1;
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> geometryCache;

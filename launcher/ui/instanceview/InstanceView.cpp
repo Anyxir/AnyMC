@@ -349,7 +349,13 @@ void InstanceView::setViewMode(InstanceViewMode mode)
             m_modeAnim->stop();
         }
         m_modeSnapshot = QPixmap();
-        m_modeSnapshot = viewport()->grab();
+        // Sans le fond : grab() peindrait un voile sombre sur le decor.
+        QPixmap snapshot(viewport()->size() * devicePixelRatioF());
+        snapshot.setDevicePixelRatio(devicePixelRatioF());
+        snapshot.fill(Qt::transparent);
+        viewport()->render(&snapshot, QPoint(), QRegion(),
+                           QWidget::DrawChildren);
+        m_modeSnapshot = snapshot;
         if (!m_modeAnim)
         {
             m_modeAnim = new QVariantAnimation(this);

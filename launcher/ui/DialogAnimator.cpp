@@ -7,6 +7,9 @@
 #include <QEvent>
 #include <QPoint>
 #include <QPropertyAnimation>
+#ifdef Q_OS_WIN
+#include <dwmapi.h>
+#endif
 
 namespace
 {
@@ -27,7 +30,20 @@ bool DialogAnimator::eventFilter(QObject* watched, QEvent* event)
         return QObject::eventFilter(watched, event);
     }
     auto* dialog = qobject_cast<QDialog*>(watched);
-    if (!dialog || !dialog->isWindow() || !AnyMCStyle::animationsEnabled())
+    if (!dialog || !dialog->isWindow())
+    {
+        return false;
+    }
+#ifdef Q_OS_WIN
+    // Barre des titres au ton du dialogue (Windows 11 ; ignore avant).
+    const COLORREF caption = RGB(0x15, 0x11, 0x0f);
+    const COLORREF text = RGB(0xc9, 0xc0, 0xb0);
+    const auto handle = reinterpret_cast<HWND>(dialog->winId());
+    DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, &caption,
+                          sizeof(caption));
+    DwmSetWindowAttribute(handle, DWMWA_TEXT_COLOR, &text, sizeof(text));
+#endif
+    if (!AnyMCStyle::animationsEnabled())
     {
         return false;
     }

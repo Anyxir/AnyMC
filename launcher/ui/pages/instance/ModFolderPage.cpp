@@ -35,6 +35,8 @@
  */
 
 #include "ModFolderPage.h"
+
+#include "ui/widgets/ContentList.h"
 #include "ui_ExternalResourcesPage.h"
 
 #include <QAction>
@@ -65,16 +67,15 @@ ModFolderPage::ModFolderPage(BaseInstance* inst,
     // This is structured like that so that these changes
     // do not affect the Resource pack and Shader pack tabs
     {
-        setupDownloadAction(tr("Download mods"),
-                            tr("Download mods from online mod platforms"));
+        setupDownloadAction(
+            tr("Télécharger depuis Modrinth ou une autre source"),
+            ModAPI::Mod);
         connect(ui->actionDownloadItem, &QAction::triggered, this,
                 &ModFolderPage::installMods);
 
-        ui->actionUpdateItem->setToolTip(
-            tr("Try to check or update all selected mods (all mods if none are "
-               "selected)"));
         ui->actionsToolbar->insertActionAfter(ui->actionAddItem,
                                               ui->actionUpdateItem);
+        m_header->addButton(ui->actionUpdateItem, QStringLiteral("actualiser"));
         connect(ui->actionUpdateItem, &QAction::triggered, this,
                 &ModFolderPage::updateMods);
 
@@ -142,23 +143,9 @@ bool ModFolderPage::shouldDisplay() const
     return true;
 }
 
-bool ModFolderPage::onSelectionChanged(const QModelIndex& current,
-                                       const QModelIndex& /*previous*/)
-{
-    auto sourceCurrent = m_filterModel->mapToSource(current);
-    int row = sourceCurrent.row();
-    Mod const* m = m_model->at(row);
-    if (m)
-    {
-        ui->frame->updateWithMod(*m);
-    }
-
-    return true;
-}
-
 void ModFolderPage::removeItem()
 {
-    if (!m_controlsEnabled)
+    if (!confirmRemoval())
     {
         return;
     }
@@ -240,15 +227,15 @@ void ModFolderPage::updateMods()
         if (mods_list.size() == 1)
         {
             message =
-                tr("'%1' is up-to-date! :)").arg(mods_list.front()->name());
+                tr("%1 est à jour.").arg(mods_list.front()->name());
         }
         else if (use_all)
         {
-            message = tr("All mods are up-to-date! :)");
+            message = tr("Tous les mods sont à jour.");
         }
         else
         {
-            message = tr("All selected mods are up-to-date! :)");
+            message = tr("Tous les mods choisis sont à jour.");
         }
         CustomMessageBox::selectable(this, tr("Update checker"), message)
             ->exec();
@@ -318,26 +305,26 @@ void ModFolderPage::onDisableUpdatesChange()
     {
         if (mods_list.length() > 1)
         {
-            ui->actionDisableUpdates->setText(tr("Invert Update Check"));
+            ui->actionDisableUpdates->setText(tr("Inverser le blocage des mises à jour"));
         }
         else if (mods_list.first()->metadata() &&
                  mods_list.first()->metadata()->hasDoUpdates() &&
                  mods_list.first()->metadata()->do_updates == "true")
         {
-            ui->actionDisableUpdates->setText(tr("Disable Update Check"));
+            ui->actionDisableUpdates->setText(tr("Bloquer les mises à jour"));
         }
         else if (!mods_list.first()->metadata())
         {
-            ui->actionDisableUpdates->setText(tr("Generate Metadata"));
+            ui->actionDisableUpdates->setText(tr("Identifier ce mod"));
         }
         else
         {
-            ui->actionDisableUpdates->setText(tr("Enable Update Check"));
+            ui->actionDisableUpdates->setText(tr("Débloquer les mises à jour"));
         }
     }
     else
     {
-        ui->actionDisableUpdates->setText(tr("Disable Update Check"));
+        ui->actionDisableUpdates->setText(tr("Bloquer les mises à jour"));
     }
 }
 

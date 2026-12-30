@@ -36,6 +36,7 @@
 #include "Application.h"
 
 #include "ui/DialogAnimator.h"
+#include "ui/Motion.h"
 
 #include <QGuiApplication>
 
@@ -83,6 +84,8 @@ int main(int argc, char* argv[])
     {
         static DialogAnimator dialogAnimator;
         qApp->installEventFilter(&dialogAnimator);
+        static MotionFilter motion;
+        qApp->installEventFilter(&motion);
     }
 
     // AnyMC : police unique et moderne (Outfit variable : Regular, Semibold
@@ -120,7 +123,6 @@ int main(int argc, char* argv[])
         case Application::Initialized:
         {
             Q_INIT_RESOURCE(multimc);
-            Q_INIT_RESOURCE(backgrounds);
             Q_INIT_RESOURCE(documents);
             Q_INIT_RESOURCE(AnyMC);
 

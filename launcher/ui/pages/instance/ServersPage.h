@@ -69,7 +69,7 @@ public:
 
     virtual QString displayName() const override
     {
-        return tr("Servers");
+        return tr("Serveurs");
     }
     virtual QIcon icon() const override
     {
@@ -104,6 +104,7 @@ private slots:
     void on_actionMove_Up_triggered();
     void on_actionMove_Down_triggered();
     void on_actionJoin_triggered();
+    void on_actionShortcut_triggered();
     void on_actionRefresh_triggered();
 
     void runningStateChanged(bool running);

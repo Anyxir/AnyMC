@@ -21,10 +21,10 @@ namespace
 constexpr int kAvatarSize = 48;
 // motion-fast (spec 2.7) : hover 120 ms outCubic.
 constexpr int kHoverMs = 120;
-// Couleurs bordure carte : repos (QSS #23292c) -> survol (#4a5659).
-constexpr int kHoverBorderR = 0x4a;
+// Couleurs bordure carte : repos (QSS #2e2720) -> survol (#655640).
+constexpr int kHoverBorderR = 0x65;
 constexpr int kHoverBorderG = 0x56;
-constexpr int kHoverBorderB = 0x59;
+constexpr int kHoverBorderB = 0x40;
 constexpr qreal kCardRadius = 14.0;
 }  // namespace
 
@@ -246,7 +246,7 @@ void AccountCard::paintEvent(QPaintEvent* event)
         return;
     }
     // Bordure de survol en fondu par-dessus la bordure QSS repos :
-    // #4a5659 opaque a opacite t = melange exact vers la couleur survol.
+    // #655640 opaque a opacite t = melange exact vers la couleur survol.
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
     QColor border(kHoverBorderR, kHoverBorderG, kHoverBorderB);

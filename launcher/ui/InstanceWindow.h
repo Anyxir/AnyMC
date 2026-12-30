@@ -45,8 +45,16 @@
 
 #include "QObjectPtr.h"
 
-class QPushButton;
+class ElidedLabel;
+class GlassTabs;
 class PageContainer;
+class QAction;
+class QHBoxLayout;
+class QLabel;
+class QPushButton;
+/* Page d'une instance. Integree a la fenetre principale quand elle existe ;
+ * fenetre a part sinon (lancement direct par raccourci ou ligne de commande).
+ */
 class InstanceWindow : public QMainWindow, public BasePageContainer
 {
     Q_OBJECT
@@ -68,9 +76,10 @@ public:
 
 signals:
     void isClosing();
+    /*! Bouton retour de la page integree. */
+    void backRequested();
 
 private slots:
-    void on_closeButton_clicked();
     void on_btnKillMinecraft_clicked();
     void on_btnPauseMinecraft_clicked();
     void on_btnLaunchMinecraftOffline_clicked();
@@ -86,15 +95,25 @@ protected:
 
 private:
     void updateLaunchButtons();
+    QWidget* createHeader();
+    void updateHeader();
+    /*! Onglets et sous-pages suivent la page affichee. */
+    void updateNavigation();
 
 private:
     shared_qobject_ptr<LaunchTask> m_proc;
     InstancePtr m_instance;
     bool m_doNotSave = false;
     PageContainer* m_container = nullptr;
-    QPushButton* m_closeButton = nullptr;
+    QLabel* m_icon = nullptr;
+    ElidedLabel* m_name = nullptr;
+    ElidedLabel* m_meta = nullptr;
+    GlassTabs* m_tabs = nullptr;
+    QWidget* m_subTabs = nullptr;
+    QHBoxLayout* m_subTabsRow = nullptr;
+    QString m_page;
     QPushButton* m_killButton = nullptr;
-    QPushButton* m_pauseButton = nullptr;
-    QPushButton* m_launchOfflineButton = nullptr;
-    QPushButton* m_launchDemoButton = nullptr;
+    QAction* m_pauseAction = nullptr;
+    QAction* m_launchOfflineAction = nullptr;
+    QAction* m_launchDemoAction = nullptr;
 };

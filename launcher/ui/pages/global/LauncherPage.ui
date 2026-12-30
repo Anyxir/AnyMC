@@ -363,44 +363,7 @@
             </property>
            </widget>
           </item>
-          <item row="2" column="0">
-           <widget class="QLabel" name="themeCatLabel">
-            <property name="text">
-             <string>Type de &amp;chat</string>
-            </property>
-            <property name="buddy">
-             <cstring>themeComboBoxCat</cstring>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="1">
-           <widget class="QComboBox" name="themeComboBoxCat">
-            <property name="focusPolicy">
-             <enum>Qt::FocusPolicy::StrongFocus</enum>
-            </property>
-            <property name="currentText">
-             <string/>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="0">
-           <widget class="QLabel" name="themeCatPositionLabel">
-            <property name="text">
-             <string>Position du chat</string>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="1">
-           <widget class="QComboBox" name="themeComboBoxCatPosition"/>
-          </item>
          </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QCheckBox" name="showCatButtonCheckBox">
-         <property name="text">
-          <string>Afficher le bouton du chat</string>
-         </property>
         </widget>
        </item>
        <item>

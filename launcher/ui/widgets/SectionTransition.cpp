@@ -7,11 +7,10 @@
 
 namespace
 {
-// Glissement d'entree (spec 4.1 : fade + glissement 10 px), dans le sens du
+// Glissement d'entree, dans le sens du
 // menu lateral : une section plus bas arrive du bas, plus haut du haut.
-constexpr int kSlidePx = 10;
-// Duree (spec 2.7 : 260 ms outCubic pour les transitions de navigation).
-constexpr int kDurationMs = 260;
+constexpr int kSlidePx = 28;
+constexpr int kDurationMs = 320;
 }  // namespace
 
 SectionTransition::SectionTransition(QWidget* parent) : QStackedWidget(parent)
@@ -64,11 +63,10 @@ void SectionTransition::switchTo(int index)
     m_slide->setStartValue(m_origin + QPoint(0, direction * kSlidePx));
     m_slide->setEndValue(m_origin);
 
-    // Meme courbe pour les deux canaux : outCubic (spec 2.7).
     m_fade->setEasingCurve(QEasingCurve::OutCubic);
-    m_slide->setEasingCurve(QEasingCurve::OutCubic);
+    m_slide->setEasingCurve(QEasingCurve::OutQuint);
 
-    connect(m_fade, &QPropertyAnimation::finished, this, [this, next]() {
+    connect(m_fade, &QPropertyAnimation::finished, this, [this, next = QPointer<QWidget>(next)]() {
         // Retirer l effet d opacite : il resterait actif sur la page et
         // couterait un rendu par frame sans benefice.
         if (next)

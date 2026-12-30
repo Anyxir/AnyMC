@@ -83,18 +83,6 @@ public:
         return true;
     }
 
-public slots:
-    bool onSelectionChanged(const QModelIndex& current,
-                            const QModelIndex& /*previous*/) override
-    {
-        auto sourceCurrent = m_filterModel->mapToSource(current);
-        int row = sourceCurrent.row();
-        auto& rp = static_cast<DataPack&>(m_model->at(row));
-        ui->frame->updateWithResourcePack(rp);
-
-        return true;
-    }
-
 private slots:
     void installDataPacks();
 };

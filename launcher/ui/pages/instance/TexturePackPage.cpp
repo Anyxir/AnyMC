@@ -30,10 +30,11 @@ TexturePackPage::TexturePackPage(MinecraftInstance* instance,
 {
     ui->actionViewConfigs->setVisible(false);
 
-    setupDownloadAction(tr("Download Texture Packs"),
-                        tr("Download texture packs from online mod platforms"));
+    setupDownloadAction(
+        tr("Télécharger depuis Modrinth ou une autre source"));
     connect(ui->actionDownloadItem, &QAction::triggered, this,
             &TexturePackPage::installTexturePacks);
+    setupPackUpdates({ "minecraft" });
 }
 
 void TexturePackPage::installTexturePacks()

@@ -1,5 +1,4 @@
 #include "ModUpdateDialog.h"
-#include "ChooseProviderDialog.h"
 #include "CustomMessageBox.h"
 #include "ProgressDialog.h"
 #include "ScrollMessageBox.h"
@@ -51,48 +50,6 @@ static ModAPI::ModLoaderTypes mcLoaders(BaseInstance* inst)
                 ->getModLoaders()};
 }
 
-namespace
-{
-// Mods to generate metadata for from one Modrinth source
-struct ModrinthMetadataBatch
-{
-    Modrinth::Source source;
-    QList<Mod*> mods;
-};
-
-void addToTmp(QMap<QString, ModrinthMetadataBatch>& modrinth,
-              QList<Mod*>& flame, Mod* mod, ModPlatform::Provider provider,
-              const Modrinth::Source& source)
-{
-    switch (provider)
-    {
-        case ModPlatform::Provider::MODRINTH:
-        {
-            auto& batch = modrinth[source.api_url];
-            batch.source = source;
-            batch.mods.push_back(mod);
-            break;
-        }
-        case ModPlatform::Provider::FLAME:
-            flame.push_back(mod);
-            break;
-    }
-}
-
-ModPlatform::Provider next(ModPlatform::Provider p)
-{
-    switch (p)
-    {
-        case ModPlatform::Provider::MODRINTH:
-            return ModPlatform::Provider::FLAME;
-        case ModPlatform::Provider::FLAME:
-            return ModPlatform::Provider::MODRINTH;
-    }
-
-    return ModPlatform::Provider::FLAME;
-}
-}  // namespace
-
 ModUpdateDialog::ModUpdateDialog(QWidget* parent, ModAPI::ResourceType type,
                                  BaseInstance* instance,
                                  const std::shared_ptr<ModFolderModel> mods,
@@ -103,18 +60,17 @@ ModUpdateDialog::ModUpdateDialog(QWidget* parent, ModAPI::ResourceType type,
       m_candidates(search_for),
       m_second_try_metadata(new ConcurrentTask()),
       m_type(type),
-      m_typeString(m_type == ModAPI::Mod ? tr("mod") : tr("pack")),
       m_instance(instance),
       m_update_mods(update_mods)
 {
     ReviewMessageBox::setGeometry(0, 0, 800, 600);
 
-    setWindowTitle(tr("Confirm %1s to update").arg(m_typeString));
+    setWindowTitle(tr("Mises à jour disponibles"));
 
     ui->explainLabel->setText(
-        tr("You're about to update the following %1s:").arg(m_typeString));
+        tr("Ces éléments vont être mis à jour :"));
     ui->onlyCheckedLabel->setText(
-        tr("Only %1s with a check will be updated!").arg(m_typeString));
+        tr("Seuls les éléments cochés seront mis à jour."));
 }
 
 void ModUpdateDialog::checkCandidates()
@@ -138,15 +94,14 @@ void ModUpdateDialog::checkCandidates()
                 const auto& mod = std::get<0>(failed);
                 const auto& reason = std::get<1>(failed);
                 text +=
-                    tr("Name: %1<br>File name: %2<br>Reason: %3<br><br>")
+                    tr("<b>%1</b><br>%2<br>%3<br><br>")
                         .arg(mod->name(), mod->fileinfo().fileName(), reason);
             }
 
             ScrollMessageBox message_dialog(
-                m_parent, tr("Metadata generation failed"),
-                tr("Could not generate metadata for the following %1s:<br>"
-                   "Do you wish to proceed without them?")
-                    .arg(m_typeString),
+                m_parent, tr("Mods introuvables en ligne"),
+                tr("Ces mods ne peuvent pas être mis à jour automatiquement.<br>"
+                   "Continuer avec les autres ?"),
                 text);
             message_dialog.setModal(true);
             if (message_dialog.exec() == QDialog::Rejected)
@@ -185,7 +140,7 @@ void ModUpdateDialog::checkCandidates()
         // Check for updates
         ProgressDialog progress_dialog(m_parent);
         progress_dialog.setSkipButton(true, tr("Abort"));
-        progress_dialog.setWindowTitle(tr("Checking for updates..."));
+        progress_dialog.setWindowTitle(tr("Recherche des mises à jour…"));
         auto ret = progress_dialog.execWithTask(&check_task);
 
         if (check_task.wasSuccessful())
@@ -254,10 +209,10 @@ void ModUpdateDialog::checkCandidates()
 
                 qDebug() << mod->name() << " failed to check for updates!";
 
-                text += tr("Mod name: %1").arg(mod->name()) + "<br>";
+                text += "<b>" + mod->name() + "</b>" + "<br>";
                 if (!reason.isEmpty())
                 {
-                    text += tr("Reason: %1").arg(reason) + "<br>";
+                    text += reason + "<br>";
                 }
                 if (!recover_url.isEmpty())
                 {
@@ -271,10 +226,9 @@ void ModUpdateDialog::checkCandidates()
             }
 
             ScrollMessageBox message_dialog(
-                m_parent, tr("Failed to check for updates"),
-                tr("Could not check or get the following %1s for updates:<br>"
-                   "Do you wish to proceed without them?")
-                    .arg(m_typeString),
+                m_parent, tr("Mises à jour non vérifiées"),
+                tr("Pas de mise à jour possible pour ces mods.<br>"
+                   "Continuer avec les autres ?"),
                 text);
             message_dialog.setModal(true);
             if (message_dialog.exec() == QDialog::Rejected)
@@ -333,14 +287,7 @@ bool ModUpdateDialog::ensureMetadata()
     SequentialTask seq(m_parent, tr("Looking for metadata"));
 
     m_fallback_provider.clear();
-    QMap<QString, ModrinthMetadataBatch> modrinth_tmp;
-    QList<Mod*> flame_tmp;
-
-    bool confirm_rest = false;
-    bool try_others_rest = false;
-    bool skip_rest = false;
-    ModPlatform::Provider provider_rest = ModPlatform::Provider::MODRINTH;
-    Modrinth::Source source_rest;
+    QList<Mod*> missing;
 
     for (auto candidate : std::as_const(m_candidates))
     {
@@ -350,98 +297,34 @@ bool ModUpdateDialog::ensureMetadata()
             continue;
         }
 
-        if (skip_rest)
-        {
-            continue;
-        }
-
-        if (confirm_rest)
-        {
-            addToTmp(modrinth_tmp, flame_tmp, candidate, provider_rest,
-                     source_rest);
-            if (try_others_rest)
-            {
-                m_fallback_provider.insert(candidate->internal_id(),
-                                           next(provider_rest));
-            }
-            continue;
-        }
-
-        ChooseProviderDialog chooser(this);
-        chooser.setDescription(
-            tr("'%1' does not have any metadata yet. We need to generate it in "
-               "order to track relevant information on how to update this %2. "
-               "To do this, please select a %2 provider which we can use to "
-               "check for updates for this %2.")
-                .arg(candidate->name(), m_typeString));
-        auto confirmed = chooser.exec() == QDialog::DialogCode::Accepted;
-
-        auto response = chooser.getResponse();
-
-        if (response.skip_all)
-        {
-            skip_rest = true;
-        }
-        if (response.confirm_all)
-        {
-            confirm_rest = true;
-            provider_rest = response.chosen;
-            source_rest = response.source;
-            try_others_rest = response.try_others;
-        }
-
-        if (confirmed)
-        {
-            addToTmp(modrinth_tmp, flame_tmp, candidate, response.chosen,
-                     response.source);
-            if (response.try_others)
-            {
-                m_fallback_provider.insert(candidate->internal_id(),
-                                           next(response.chosen));
-            }
-        }
+        // Sans fiche : Modrinth d abord, CurseForge pour ceux qui n y sont pas.
+        missing.append(candidate);
+        m_fallback_provider.insert(candidate->internal_id(),
+                                   ModPlatform::Provider::FLAME);
     }
 
-    for (auto& batch : modrinth_tmp)
+    if (!missing.isEmpty())
     {
-        auto* modrinth_task = new EnsureMetadataTask(
-            batch.mods, index_dir, ModPlatform::Provider::MODRINTH,
-            batch.source);
-        connect(modrinth_task, &EnsureMetadataTask::metadataReady, this,
+        auto* task = new EnsureMetadataTask(missing, index_dir,
+                                            ModPlatform::Provider::MODRINTH);
+        connect(task, &EnsureMetadataTask::metadataReady, this,
                 &ModUpdateDialog::onMetadataEnsured);
-        connect(modrinth_task, &EnsureMetadataTask::metadataFailed, this,
+        connect(task, &EnsureMetadataTask::metadataFailed, this,
                 &ModUpdateDialog::onFirstMetadataFailed);
 
-        if (modrinth_task->getHashingTask())
+        if (task->getHashingTask())
         {
-            seq.addTask(modrinth_task->getHashingTask());
+            seq.addTask(task->getHashingTask());
         }
 
-        seq.addTask(modrinth_task);
-    }
-
-    if (!flame_tmp.empty())
-    {
-        auto* flame_task = new EnsureMetadataTask(flame_tmp, index_dir,
-                                                  ModPlatform::Provider::FLAME);
-        connect(flame_task, &EnsureMetadataTask::metadataReady, this,
-                &ModUpdateDialog::onMetadataEnsured);
-        connect(flame_task, &EnsureMetadataTask::metadataFailed, this,
-                &ModUpdateDialog::onFirstMetadataFailed);
-
-        if (flame_task->getHashingTask())
-        {
-            seq.addTask(flame_task->getHashingTask());
-        }
-
-        seq.addTask(flame_task);
+        seq.addTask(task);
     }
 
     seq.addTask(m_second_try_metadata);
 
     ProgressDialog checking_dialog(m_parent);
     checking_dialog.setSkipButton(true, tr("Abort"));
-    checking_dialog.setWindowTitle(tr("Generating metadata..."));
+    checking_dialog.setWindowTitle(tr("Identification des mods…"));
     auto ret_metadata = checking_dialog.execWithTask(&seq);
 
     return (ret_metadata != QDialog::DialogCode::Rejected);
@@ -487,8 +370,7 @@ void ModUpdateDialog::onFirstMetadataFailed(Mod* mod)
 void ModUpdateDialog::onMetadataFailed(Mod* mod)
 {
     QString reason{
-        tr("Couldn't find a valid version on the selected %1 provider(s)")
-            .arg(m_typeString)};
+        tr("Absent de Modrinth et de CurseForge.")};
 
     m_failed_metadata.append({mod, reason});
 }
@@ -502,7 +384,7 @@ void ModUpdateDialog::appendMod(CheckUpdateTask::UpdatableMod const& info)
 
     auto provider_item = new QTreeWidgetItem(item_top);
     provider_item->setText(
-        0, tr("Provider: %1")
+        0, tr("Source : %1")
                .arg(info.source_name.isEmpty()
                         ? UpdateDialogProviderCaps.readableName(info.provider)
                         : info.source_name));
@@ -511,23 +393,23 @@ void ModUpdateDialog::appendMod(CheckUpdateTask::UpdatableMod const& info)
     {
         auto required_by_item = new QTreeWidgetItem(item_top);
         required_by_item->setText(0,
-                                  tr("Required by: %1").arg(info.required_by));
+                                  tr("Demandé par : %1").arg(info.required_by));
     }
 
     auto old_version_item = new QTreeWidgetItem(item_top);
     old_version_item->setText(
-        0, tr("Old version: %1")
-               .arg(info.old_version.isEmpty() ? tr("Not installed")
+        0, tr("Version actuelle : %1")
+               .arg(info.old_version.isEmpty() ? tr("pas installé")
                                                : info.old_version));
 
     auto new_version_item = new QTreeWidgetItem(item_top);
-    new_version_item->setText(0, tr("New version: %1").arg(info.new_version));
+    new_version_item->setText(0, tr("Nouvelle version : %1").arg(info.new_version));
 
     // New dependencies may not come with one
     if (!info.changelog.isEmpty())
     {
         auto changelog_item = new QTreeWidgetItem(item_top);
-        changelog_item->setText(0, tr("Changelog of the latest version"));
+        changelog_item->setText(0, tr("Nouveautés"));
 
         auto changelog = new QTreeWidgetItem(changelog_item);
         auto changelog_area = new RemoteTextBrowser();
@@ -610,10 +492,9 @@ bool ModUpdateDialog::resolveUpdateDependencies()
     }
 
     ScrollMessageBox message_dialog(
-        m_parent, tr("Missing dependencies"),
-        tr("The updates require the following dependencies, which could not "
-           "be downloaded automatically and may need to be installed "
-           "manually.<br>Do you want to continue?"),
+        m_parent, tr("Dépendances manquantes"),
+        tr("Ces mods sont demandés par les mises à jour, mais n'ont pas pu "
+           "être trouvés.<br>Continuer quand même ?"),
         task.unresolvedText());
     message_dialog.setModal(true);
     return message_dialog.exec() != QDialog::Rejected;

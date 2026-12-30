@@ -22,20 +22,20 @@ bool DarkTheme::hasColorScheme()
 QPalette DarkTheme::colorScheme()
 {
     QPalette darkPalette;
-    darkPalette.setColor(QPalette::Window, QColor(0x10, 0x13, 0x14));
+    darkPalette.setColor(QPalette::Window, QColor(0x14, 0x11, 0x0e));
     darkPalette.setColor(QPalette::WindowText, Qt::white);
-    darkPalette.setColor(QPalette::Base, QColor(0x17, 0x1b, 0x1d));
-    darkPalette.setColor(QPalette::AlternateBase, QColor(0x25, 0x2c, 0x2f));
-    darkPalette.setColor(QPalette::Mid, QColor(0x2c, 0x34, 0x37));
+    darkPalette.setColor(QPalette::Base, QColor(0x1c, 0x18, 0x14));
+    darkPalette.setColor(QPalette::AlternateBase, QColor(0x2d, 0x26, 0x1e));
+    darkPalette.setColor(QPalette::Mid, QColor(0x3a, 0x31, 0x26));
     darkPalette.setColor(QPalette::ToolTipBase, Qt::white);
     darkPalette.setColor(QPalette::ToolTipText, Qt::white);
     darkPalette.setColor(QPalette::Text, Qt::white);
-    darkPalette.setColor(QPalette::Button, QColor(0x23, 0x2a, 0x2d));
+    darkPalette.setColor(QPalette::Button, QColor(0x2b, 0x24, 0x1d));
     darkPalette.setColor(QPalette::ButtonText, Qt::white);
     darkPalette.setColor(QPalette::BrightText, Qt::red);
-    darkPalette.setColor(QPalette::Link, QColor(0x1b, 0xd9, 0x6a));
-    // AnyMC accent — emerald green, single accent used for selection, focus and progress.
-    darkPalette.setColor(QPalette::Highlight, QColor(0x1b, 0xd9, 0x6a));
+    darkPalette.setColor(QPalette::Link, QColor(0xdc, 0xb7, 0x5f));
+    // AnyMC accent — gold, single accent used for selection, focus and progress.
+    darkPalette.setColor(QPalette::Highlight, QColor(0xdc, 0xb7, 0x5f));
     darkPalette.setColor(QPalette::HighlightedText, Qt::white);
     darkPalette.setColor(QPalette::PlaceholderText, Qt::darkGray);
     return fadeInactive(darkPalette, fadeAmount(), fadeColor());
@@ -48,7 +48,7 @@ double DarkTheme::fadeAmount()
 
 QColor DarkTheme::fadeColor()
 {
-    return QColor(0x10, 0x13, 0x14);
+    return QColor(0x14, 0x11, 0x0e);
 }
 
 bool DarkTheme::hasStyleSheet()

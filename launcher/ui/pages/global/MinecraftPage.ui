@@ -248,6 +248,16 @@
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout">
        <item>
+        <widget class="QCheckBox" name="autoBackupCheck">
+         <property name="toolTip">
+          <string>Les 3 dernières sauvegardes de chaque monde sont gardées dans le dossier « backups » de l'instance.</string>
+         </property>
+         <property name="text">
+          <string>&amp;Sauvegarder les mondes joués avant chaque lancement</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QCheckBox" name="closeAfterLaunchCheck">
          <property name="toolTip">
           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le lanceur se rouvre automatiquement lorsque le jeu plante ou se ferme.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>

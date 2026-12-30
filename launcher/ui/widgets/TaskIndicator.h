@@ -13,7 +13,7 @@ class QEvent;
 class QFrame;
 class QGraphicsOpacityEffect;
 class QLabel;
-class QPushButton;
+class QToolButton;
 class QVariantAnimation;
 class QVBoxLayout;
 class TaskFeedbackModel;
@@ -34,7 +34,7 @@ private:
     void refresh();
 
     TaskFeedbackModel* m_model;
-    QPushButton* m_button;
+    QToolButton* m_button;
     QLabel* m_count;
     // Pastille pulsante du compteur (spec 6) : null si reduced-motion.
     QGraphicsOpacityEffect* m_badgeEffect = nullptr;

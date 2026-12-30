@@ -61,6 +61,7 @@ class InstanceWindow;
 class MainWindow;
 class SetupWizard;
 class GenericPageProvider;
+class DiscordStatus;
 class QFile;
 class HttpMetaCache;
 class SettingsObject;
@@ -224,6 +225,9 @@ public:
     InstanceWindow* showInstanceWindow(InstancePtr instance,
                                        QString page = QString());
     MainWindow* showMainWindow();
+    /*! Ouvre Decouvrir pour completer cette instance (type :
+     *  ModAPI::ResourceType). */
+    void showDiscover(InstancePtr instance, int type);
 
     void updateIsRunning(bool running);
     bool updatesAreAllowed();
@@ -274,6 +278,7 @@ private:
     void showFatalErrorMessage(const QString& title, const QString& content);
 
 private:
+    void showInDiscord(bool running);
     void addRunningInstance();
     void subRunningInstance();
     bool shouldExitNow() const;
@@ -326,6 +331,7 @@ private:
     // main state variables
     size_t m_openWindows = 0;
     size_t m_runningInstances = 0;
+    DiscordStatus* m_discord = nullptr;
     bool m_updateRunning = false;
 
     // main window, if any
@@ -340,6 +346,7 @@ private:
 public:
     QString m_instanceIdToLaunch;
     QString m_serverToJoin;
+    QString m_worldToJoin;
     QString m_profileToUse;
     bool m_liveCheck = false;
     QUrl m_zipToImport;

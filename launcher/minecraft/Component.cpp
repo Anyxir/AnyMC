@@ -170,7 +170,8 @@ QString Component::getName()
 }
 QString Component::getVersion()
 {
-    return m_cachedVersion;
+    // Un modpack tout juste installe n'a pas encore de version en cache.
+    return m_cachedVersion.isEmpty() ? m_version : m_cachedVersion;
 }
 QString Component::getFilename()
 {

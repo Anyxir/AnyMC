@@ -4,6 +4,8 @@
  */
 #pragma once
 
+#include <QPointer>
+#include <QPropertyAnimation>
 #include <QStackedWidget>
 
 class SectionTransition : public QStackedWidget
@@ -20,7 +22,8 @@ private:
 
     int m_pendingIndex = -1;
     QPoint m_origin;
-    class QWidget* m_animated = nullptr;
-    class QPropertyAnimation* m_fade = nullptr;
-    class QPropertyAnimation* m_slide = nullptr;
+    // Une page d instance peut etre detruite en plein fondu.
+    QPointer<QWidget> m_animated;
+    QPointer<QPropertyAnimation> m_fade;
+    QPointer<QPropertyAnimation> m_slide;
 };

@@ -175,8 +175,8 @@ void FlameCheckUpdate::executeTask()
     {
         if (!mod->enabled())
         {
-            emit checkFailed(mod, tr("Disabled mods won't be updated, to "
-                                     "prevent mod duplication issues!"));
+            emit checkFailed(mod, tr("Mod désactivé : active-le pour le mettre à "
+                                     "jour."));
             continue;
         }
 
@@ -221,9 +221,7 @@ void FlameCheckUpdate::executeTask()
         if (!latest_ver.addonId.isValid())
         {
             emit checkFailed(mod,
-                             tr("No valid version found for this mod. It's "
-                                "probably unavailable for the current game "
-                                "version / mod loader."));
+                             tr("Pas de version pour ce Minecraft."));
             continue;
         }
 
@@ -240,8 +238,7 @@ void FlameCheckUpdate::executeTask()
                 QString("%1/download/%2")
                     .arg(pack.websiteUrl, latest_ver.fileId.toString());
             emit checkFailed(mod,
-                             tr("Mod has a new update available, but is not "
-                                "downloadable using CurseForge."),
+                             tr("À télécharger à la main sur CurseForge."),
                              recover_url);
 
             continue;

@@ -35,6 +35,8 @@
  */
 
 #include "MinecraftInstance.h"
+
+#include "minecraft/skins/SkinsRestorer.h"
 #include <QDateTime>
 #include <QDebug>
 #include <QFileInfo>
@@ -43,6 +45,7 @@
 #include <QVariant>
 #include <algorithm>
 #include <utility>
+#include "minecraft/launch/BackupWorlds.h"
 #include "minecraft/launch/CreateGameFolders.h"
 #include "minecraft/launch/ExtractNatives.h"
 #include "minecraft/launch/PrintInstanceInfo.h"
@@ -711,6 +714,11 @@ QStringList MinecraftInstance::processMinecraftArgs(
     {
         parts[i] = replaceTokensIn(parts[i], token_mapping);
     }
+    // Un nom de monde peut contenir des espaces : jamais dans args_pattern.
+    if (serverToJoin && !serverToJoin->world.isEmpty() && supportsQuickPlay())
+    {
+        parts << "--quickPlaySingleplayer" << serverToJoin->world;
+    }
     return parts;
 }
 
@@ -1158,6 +1166,25 @@ shared_qobject_ptr<LaunchTask> MinecraftInstance::createLaunchTask(
     APPLICATION->icons()->saveIcon(
         iconKey(), FS::PathCombine(gameRoot(), "icon.png"), "PNG");
 
+    // Mod SkinsRestorer ajoute apres le choix du skin : ce choix vaut aussi
+    // ici. Un choix deja fait dans cette instance n'est jamais remplace.
+    if (session && SkinsRestorer::isInstalled(modsRoot()))
+    {
+        const QString folder = SkinsRestorer::folderIn(gameRoot());
+        const QString library = QDir("skins").absolutePath();
+        const auto chosen = SkinsRestorer::currentSkin(library, session->uuid);
+        if (chosen.isValid() &&
+            !SkinsRestorer::currentSkin(folder, session->uuid).isValid())
+        {
+            const auto skins = SkinsRestorer::readSkins(library);
+            const auto index = skins.indexOf(chosen);
+            if (index >= 0)
+            {
+                SkinsRestorer::applySkin(folder, session->uuid, skins[index]);
+            }
+        }
+    }
+
     // print a header
     {
         process->appendStep(
@@ -1180,6 +1207,10 @@ shared_qobject_ptr<LaunchTask> MinecraftInstance::createLaunchTask(
     // Minecraft bug MCL-3732)
     {
         process->appendStep(new CreateGameFolders(pptr));
+        if (APPLICATION->settings()->get("AutoBackupWorlds").toBool())
+        {
+            process->appendStep(new BackupWorlds(pptr, gameRoot()));
+        }
     }
 
     if (!serverToJoin && settings()->get("JoinServerOnLaunch").toBool())

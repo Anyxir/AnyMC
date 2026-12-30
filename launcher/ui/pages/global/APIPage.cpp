@@ -95,6 +95,8 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
         QRegularExpression::anchoredPattern(
             "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{"
             "12}"));
+    static QRegularExpression validDiscordId(
+        QRegularExpression::anchoredPattern("\\d{17,20}"));
     static QRegularExpression validFlameKey(
         QRegularExpression::anchoredPattern("\\$2[ayb]\\$.{56}"));
 
@@ -117,6 +119,8 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
         new TrimmedRegExValidator(validUrlRegExp, ui->baseURLEntry));
     ui->msaClientID->setValidator(
         new TrimmedRegExValidator(validMSAClientID, ui->msaClientID));
+    ui->discordApplicationId->setValidator(
+        new TrimmedRegExValidator(validDiscordId, ui->discordApplicationId));
     ui->flameKey->setValidator(
         new TrimmedRegExValidator(validFlameKey, ui->flameKey));
 
@@ -138,6 +142,8 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
             { QStringLiteral("MetaURLOverride") } },
           { QStringLiteral("groupBox_msa"),
             { QStringLiteral("MSAClientIDOverride") } },
+          { QStringLiteral("groupBox_discord"),
+            { QStringLiteral("DiscordApplicationId") } },
           { QStringLiteral("groupBox_flame"),
             { QStringLiteral("FlameKeyOverride") } },
           { QStringLiteral("groupBox_modrinth"),
@@ -218,6 +224,8 @@ void APIPage::loadSettings()
 
     QString msaClientID = s->get("MSAClientIDOverride").toString();
     ui->msaClientID->setText(msaClientID);
+    ui->discordApplicationId->setText(
+        s->get("DiscordApplicationId").toString());
     QString metaURL = s->get("MetaURLOverride").toString();
     ui->metaURL->setText(metaURL);
     QString flameKey = s->get("FlameKeyOverride").toString();
@@ -238,6 +246,7 @@ void APIPage::applySettings()
 
     QString msaClientID = ui->msaClientID->text();
     s->set("MSAClientIDOverride", msaClientID);
+    s->set("DiscordApplicationId", ui->discordApplicationId->text().trimmed());
     QUrl metaURL = ui->metaURL->text();
     // Add required trailing slash
     if (!metaURL.isEmpty() && !metaURL.path().endsWith('/'))

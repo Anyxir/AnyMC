@@ -145,6 +145,8 @@ set(LAUNCH_SOURCES
     launch/steps/Update.h
     launch/steps/QuitAfterGameStop.cpp
     launch/steps/QuitAfterGameStop.h
+    launch/CrashExplainer.cpp
+    launch/CrashExplainer.h
     launch/LaunchStep.cpp
     launch/LaunchStep.h
     launch/LaunchTask.cpp
@@ -254,6 +256,8 @@ set(MINECRAFT_SOURCES
     minecraft/launch/ConfigureAuthlibInjector.h
     minecraft/launch/ConfigureLoki.cpp
     minecraft/launch/ConfigureLoki.h
+    minecraft/launch/BackupWorlds.cpp
+    minecraft/launch/BackupWorlds.h
     minecraft/launch/CreateGameFolders.cpp
     minecraft/launch/CreateGameFolders.h
     minecraft/launch/ModMinecraftJar.cpp
@@ -312,7 +316,13 @@ set(MINECRAFT_SOURCES
     minecraft/VersionFilterData.h
     minecraft/VersionFilterData.cpp
     minecraft/World.h
+    minecraft/WorldBackup.cpp
+    minecraft/WorldBackup.h
     minecraft/World.cpp
+    minecraft/RecentPlaces.h
+    minecraft/skins/SkinsRestorer.h
+    minecraft/skins/SkinsRestorer.cpp
+    minecraft/RecentPlaces.cpp
     minecraft/WorldList.h
     minecraft/WorldList.cpp
 
@@ -322,6 +332,8 @@ set(MINECRAFT_SOURCES
     minecraft/mod/Mod.h
     minecraft/mod/Mod.cpp
     minecraft/mod/ModFolderModel.h
+    minecraft/mod/PackReferences.cpp
+    minecraft/mod/PackReferences.h
     minecraft/mod/ModFolderModel.cpp
 
     minecraft/mod/Resource.h
@@ -486,6 +498,12 @@ set(API_SOURCES
 
     modplatform/flame/FlameAPI.h
     modplatform/flame/FlameAPI.cpp
+    modplatform/modrinth/ModrinthFiles.h
+    modplatform/modrinth/ModrinthFiles.cpp
+    modplatform/modrinth/Mrpack.cpp
+    modplatform/modrinth/Mrpack.h
+    modplatform/modrinth/ProfileInstanceTask.cpp
+    modplatform/modrinth/ProfileInstanceTask.h
     modplatform/modrinth/ModrinthAPI.h
     modplatform/modrinth/ModrinthAPI.cpp
     modplatform/modrinth/ModrinthSource.h
@@ -553,25 +571,24 @@ set(PACKWIZ_SOURCES
 )
 
 set(ANYMC_PACKS_SOURCES
-    anypacks/AnyMCPack.h
-    anypacks/PackCatalog.h
-    anypacks/PackCatalog.cpp
-    anypacks/PackIndex.h
-    anypacks/PackIndex.cpp
-    anypacks/AnyMCPackInstallTask.h
-    anypacks/AnyMCPackInstallTask.cpp
     anypacks/OptionsSync.h
     anypacks/OptionsSync.cpp
     anypacks/OptionsSyncTask.h
     anypacks/OptionsSyncTask.cpp
-    anypacks/PackInstallState.h
-    anypacks/PackInstallState.cpp
-    anypacks/AnyMCPackInstanceInstaller.h
-    anypacks/AnyMCPackInstanceInstaller.cpp
     ui/pages/global/OptionsSyncPage.h
     ui/pages/global/OptionsSyncPage.cpp
-    ui/widgets/PackCard.h
-    ui/widgets/PackCard.cpp
+    ui/widgets/Glass.h
+    ui/widgets/Glass.cpp
+    ui/widgets/ContentList.h
+    ui/widgets/ContentList.cpp
+    ui/DesktopShortcut.h
+    ui/DesktopShortcut.cpp
+    ui/widgets/ContentRow.h
+    ui/widgets/ContentRow.cpp
+    ui/ImageDecoder.h
+    ui/ImageDecoder.cpp
+    ui/widgets/GlassTabs.h
+    ui/widgets/GlassTabs.cpp
     ui/widgets/AccountCard.h
     ui/widgets/AccountCard.cpp
     ui/widgets/EmptyState.h
@@ -662,6 +679,8 @@ SET(LAUNCHER_SOURCES
 
     # GUI - general utilities
     DesktopServices.h
+    DiscordStatus.cpp
+    DiscordStatus.h
     DesktopServices.cpp
     VersionProxyModel.h
     VersionProxyModel.cpp
@@ -673,7 +692,6 @@ SET(LAUNCHER_SOURCES
     KonamiCode.cpp
 
     # Bundled resources
-    resources/backgrounds/backgrounds.qrc
     resources/multimc/multimc.qrc
     resources/anymc/anymc_icons.qrc
     resources/fonts/fonts.qrc
@@ -779,6 +797,10 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ScreenshotsPage.h
     ui/pages/instance/OtherLogsPage.cpp
     ui/pages/instance/OtherLogsPage.h
+    ui/pages/DiscoverPage.cpp
+    ui/pages/DiscoverPage.h
+    ui/pages/SkinsPage.h
+    ui/pages/SkinsPage.cpp
     ui/pages/instance/ServersPage.cpp
     ui/pages/instance/ServersPage.h
     ui/pages/instance/WorldListPage.cpp
@@ -809,6 +831,8 @@ ui/pages/global/ProxyPage.cpp
     ui/pages/global/APIPage.h
 
     # GUI - platform pages
+    ui/pages/modplatform/ProfilesPage.cpp
+    ui/pages/modplatform/ProfilesPage.h
     ui/pages/modplatform/VanillaPage.cpp
     ui/pages/modplatform/VanillaPage.h
 
@@ -882,6 +906,8 @@ ui/pages/global/ProxyPage.cpp
     ui/dialogs/CustomMessageBox.h
     ui/DialogAnimator.cpp
     ui/DialogAnimator.h
+    ui/Motion.cpp
+    ui/Motion.h
     ui/dialogs/EditAccountDialog.cpp
     ui/dialogs/EditAccountDialog.h
     ui/dialogs/ExportInstanceDialog.cpp
@@ -920,8 +946,6 @@ ui/pages/global/ProxyPage.cpp
     ui/dialogs/ScrollMessageBox.h
     ui/dialogs/BlockedModsDialog.cpp
     ui/dialogs/BlockedModsDialog.h
-    ui/dialogs/ChooseProviderDialog.h
-    ui/dialogs/ChooseProviderDialog.cpp
     ui/dialogs/ModUpdateDialog.cpp
     ui/dialogs/ModUpdateDialog.h
     ui/dialogs/WorldDataPacksDialog.h
@@ -997,6 +1021,9 @@ if(WIN32)
         # GUI - dark titlebar for Windows 10/11
         ui/WinDarkmode.h
         ui/WinDarkmode.cpp
+
+        ui/widgets/TitleBar.cpp
+        ui/widgets/TitleBar.h
     )
 endif()
 
@@ -1052,11 +1079,9 @@ qt_wrap_ui(LAUNCHER_UI
     ui/dialogs/ReviewMessageBox.ui
     ui/dialogs/ScrollMessageBox.ui
     ui/dialogs/BlockedModsDialog.ui
-    ui/dialogs/ChooseProviderDialog.ui
 )
 
 qt_add_resources(LAUNCHER_RESOURCES
-    resources/backgrounds/backgrounds.qrc
     resources/multimc/multimc.qrc
     resources/anymc/anymc_icons.qrc
     resources/themes/anymc_theme.qrc
@@ -1158,6 +1183,11 @@ if(APPLE)
     target_link_libraries(Launcher_logic ${SPARKLE_FRAMEWORK})
 endif()
 
+if(WIN32)
+    # WebP des icones, raccourcis du bureau, barre des titres
+    target_link_libraries(Launcher_logic windowscodecs shlwapi ole32 dwmapi
+        Qt6::GuiPrivate)
+endif()
 target_link_libraries(Launcher_logic)
 
 add_executable(${Launcher_Name} MACOSX_BUNDLE WIN32 main.cpp ${LAUNCHER_RCS})

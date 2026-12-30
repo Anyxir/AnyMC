@@ -17,6 +17,7 @@
 
 #include <QDialog>
 #include <QModelIndex>
+#include <QFileInfoList>
 #include <QString>
 #include <memory>
 
@@ -41,6 +42,8 @@ public:
 
 private:
     bool doExport();
+    /*! Demande a Modrinth quels fichiers il connait, puis ecrit et ferme. */
+    void exportMrpack(const QString& output, const QFileInfoList& files);
     void loadPackIgnore();
     void savePackIgnore();
     QString ignoreFileName();

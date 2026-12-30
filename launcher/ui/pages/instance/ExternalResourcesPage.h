@@ -10,8 +10,12 @@
 #include <memory>
 
 #include "BaseInstance.h"
+#include "modplatform/modrinth/ModrinthFiles.h"
 #include "ui/pages/BasePage.h"
 
+class EmptyState;
+class LogoCache;
+class PageHeader;
 class ResourceFolderModel;
 
 namespace Ui
@@ -53,13 +57,10 @@ protected:
     bool listFilter(QKeyEvent* ev);
     QMenu* createPopupMenu() override;
 
-    void setupDownloadAction(const QString& text, const QString& tooltip);
-
-public slots:
-    bool current(const QModelIndex& current, const QModelIndex& previous);
-
-    virtual bool onSelectionChanged(const QModelIndex& current,
-                                    const QModelIndex& previous);
+    /*! type : onglet de Decouvrir qui propose ce contenu, ou -1. L'ancien
+     *  dialogue (CurseForge et autres sources) reste dans le menu. */
+    void setupDownloadAction(const QString& tooltip, int type = -1);
+    bool confirmRemoval();
 
 protected slots:
     void itemActivated(const QModelIndex& index);
@@ -77,6 +78,12 @@ protected slots:
 
     void ShowContextMenu(const QPoint& pos);
 
+private:
+    void updateEmptyState();
+    /*! Demande a Modrinth l'icone et la description de ce qui n'en a pas. */
+    void identify();
+    void openProject();
+
 protected:
     BaseInstance* m_instance = nullptr;
 
@@ -88,4 +95,13 @@ protected:
     QString m_viewFilter;
 
     bool m_controlsEnabled = true;
+    PageHeader* m_header = nullptr;
+
+private:
+    friend class ContentDelegate;
+
+    EmptyState* m_empty = nullptr;
+    LogoCache* m_logos = nullptr;
+    ModrinthFiles::Projects m_projects;
+    int m_discoverType = -1;
 };

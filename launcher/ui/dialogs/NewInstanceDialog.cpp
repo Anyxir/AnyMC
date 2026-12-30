@@ -52,6 +52,7 @@
 #include <utility>
 
 #include "ui/widgets/PageContainer.h"
+#include "ui/pages/modplatform/ProfilesPage.h"
 #include "ui/pages/modplatform/VanillaPage.h"
 #include "ui/pages/modplatform/atlauncher/AtlPage.h"
 #include "ui/pages/modplatform/ftb/FtbPage.h"
@@ -162,6 +163,7 @@ QList<BasePage*> NewInstanceDialog::getPages()
     importPage = new ImportPage(this);
 
     pages.append(new VanillaPage(this));
+    pages.append(new ProfilesPage(this));
     pages.append(importPage);
     pages.append(new AtlPage(this));
     if (APPLICATION->capabilities() & Application::SupportsFlame)

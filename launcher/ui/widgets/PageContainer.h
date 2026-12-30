@@ -66,6 +66,11 @@ public:
 
     void addButtons(QWidget* buttons);
     void addButtons(QLayout* buttons);
+
+    /*! Pages dans l'ordre du fournisseur, affichables ou non. */
+    const QList<BasePage*>& pages() const;
+    /*! Sans la liste ni le titre : la navigation est faite par l'appelant. */
+    void hideNavigation();
     /*
      * Save any unsaved state and prepare to be closed.
      * @return true if everything can be saved, false if there is something that
@@ -104,6 +109,8 @@ public slots:
 signals:
     /** Emitted when the currently selected page is changed */
     void selectedPageChanged(BasePage* previous, BasePage* selected);
+    /** Emitted when pages may have started or stopped being displayable */
+    void refreshed();
 
 private slots:
     void currentChanged(const QModelIndex& current);

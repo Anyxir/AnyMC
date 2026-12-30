@@ -54,8 +54,8 @@ void ModrinthCheckUpdate::executeTask()
     {
         if (!mod->enabled())
         {
-            emit checkFailed(mod, tr("Disabled mods won't be updated, to "
-                                     "prevent mod duplication issues!"));
+            emit checkFailed(mod, tr("Mod désactivé : active-le pour le mettre à "
+                                     "jour."));
             continue;
         }
 
@@ -219,9 +219,7 @@ QString ModrinthCheckUpdate::parseLatestVersions(
                 qDebug() << "Hash: " << hash;
 
                 emit checkFailed(mappings.find(hash).value(),
-                                 tr("No valid version found for this mod. It's "
-                                    "probably unavailable for the current game "
-                                    "version / mod loader."));
+                                 tr("Pas de version pour ce Minecraft."));
 
                 continue;
             }

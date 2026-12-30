@@ -35,6 +35,9 @@
  */
 
 #include "Application.h"
+#include "DiscordStatus.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "BuildConfig.h"
 #include "Exception.h"
 #include "MMCZip.h"
@@ -257,6 +260,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           "Join the specified server on launch (only valid in combination with "
           "--launch)",
           "address"},
+         {{"w", "world"},
+          "Open the specified world folder on launch (only valid in "
+          "combination with --launch)",
+          "folder"},
          {{"a", "profile"},
           "Use the account specified by its profile name (only valid in "
           "combination with --launch)",
@@ -273,16 +280,18 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     m_instanceIdToLaunch = parser.value("launch");
     m_serverToJoin = parser.value("server");
+    m_worldToJoin = parser.value("world");
     m_profileToUse = parser.value("profile");
     m_liveCheck = parser.isSet("alive");
     m_zipToImport = QUrl::fromUserInput(
         parser.value("import"), QDir::currentPath(), QUrl::AssumeLocalFile);
 
     // error if --launch is missing with --server or --profile
-    if ((!m_serverToJoin.isEmpty() || !m_profileToUse.isEmpty()) &&
+    if ((!m_serverToJoin.isEmpty() || !m_worldToJoin.isEmpty() ||
+         !m_profileToUse.isEmpty()) &&
         m_instanceIdToLaunch.isEmpty())
     {
-        std::cerr << "--server and --profile can only be used in combination "
+        std::cerr << "--server, --world and --profile can only be used in combination "
                      "with --launch!"
                   << std::endl;
         m_status = Application::Failed;
@@ -420,6 +429,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                 if (!m_serverToJoin.isEmpty())
                 {
                     launch.args["server"] = m_serverToJoin;
+                }
+                if (!m_worldToJoin.isEmpty())
+                {
+                    launch.args["world"] = m_worldToJoin;
                 }
                 if (!m_profileToUse.isEmpty())
                 {
@@ -630,6 +643,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ShowGlobalGameTime", true);
         m_settings->registerSetting("RecordGameTime", true);
 
+        m_settings->registerSetting("AutoBackupWorlds", true);
+        m_settings->registerSetting("DiscordApplicationId", "");
+
         // Alternative Yggdrasil agent
         m_settings->registerSetting("UseLoki", false);
 
@@ -654,12 +670,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Custom Commands
         m_settings->registerSetting({"PreLaunchCommand", "PreLaunchCmd"}, "");
         m_settings->registerSetting({"PostExitCommand", "PostExitCmd"}, "");
-
-        // The cat
-        m_settings->registerSetting("TheCat", false);
-        m_settings->registerSetting("ShowCatButton", true);
-        m_settings->registerSetting("CatStyle", "BackgroundCat");
-        m_settings->registerSetting("CatPosition", "top right");
 
         m_settings->registerSetting("InstSortMode", "Name");
         m_settings->registerSetting("SelectedInstance", QString());
@@ -1091,6 +1101,11 @@ void Application::performMainStartupAction()
                 MinecraftServerTarget::parse(m_serverToJoin)));
             qDebug() << "   Launching with server" << m_serverToJoin;
         }
+        else if (!m_worldToJoin.isEmpty())
+        {
+            serverToJoin = std::make_shared<MinecraftServerTarget>(
+                MinecraftServerTarget::forWorld(m_worldToJoin));
+        }
 
         if (!m_profileToUse.isEmpty())
         {
@@ -1246,6 +1261,11 @@ void Application::messageReceived(const QByteArray& message)
         {
             serverObject = std::make_shared<MinecraftServerTarget>(
                 MinecraftServerTarget::parse(server));
+        }
+        else if (const QString world = received.args["world"]; !world.isEmpty())
+        {
+            serverObject = std::make_shared<MinecraftServerTarget>(
+                MinecraftServerTarget::forWorld(world));
         }
 
         MinecraftAccountPtr accountObject;
@@ -1414,6 +1434,8 @@ bool Application::launch(InstancePtr instance, bool online, bool demo,
                 &Application::controllerFailed);
         connect(controller.get(), &LaunchController::aborted, this,
                 &Application::controllerAborted);
+        connect(instance.get(), &BaseInstance::runningStatusChanged, this,
+                &Application::showInDiscord, Qt::UniqueConnection);
         addRunningInstance();
         controller->start();
         return true;
@@ -1455,6 +1477,24 @@ void Application::closeCurrentWindow()
     {
         focusWindow()->close();
     }
+}
+
+void Application::showInDiscord(bool running)
+{
+    if (!m_discord)
+    {
+        m_discord = new DiscordStatus(this);
+    }
+    auto* instance = dynamic_cast<MinecraftInstance*>(sender());
+    if (!running || !instance)
+    {
+        m_discord->clear();
+        return;
+    }
+    m_discord->show(
+        m_settings->get("DiscordApplicationId").toString(), instance->name(),
+        "Minecraft " +
+            instance->getPackProfile()->getComponentVersion("net.minecraft"));
 }
 
 void Application::addRunningInstance()
@@ -1579,6 +1619,11 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString open_page)
     emit globalSettingsClosed();
 }
 
+void Application::showDiscover(InstancePtr instance, int type)
+{
+    showMainWindow()->showDiscover(instance, type);
+}
+
 MainWindow* Application::showMainWindow()
 {
     if (m_mainWindow && m_mainWindow->isVisible())
@@ -1638,14 +1683,22 @@ InstanceWindow* Application::showInstanceWindow(InstancePtr instance,
     auto& extras = m_instanceExtras[id];
     auto& window = extras.window;
 
-    if (window)
+    const bool embed = m_mainWindow && m_mainWindow->isVisible();
+    if (window && window->isWindow())
     {
         window->raise();
         window->activateWindow();
     }
-    else
+    else if (!window)
     {
-        window = new InstanceWindow(instance);
+        // Une seule page d'instance a la fois ; celle d'avant peut refuser de
+        // se fermer (reglage non valide), elle reste alors affichee.
+        if (embed && !m_mainWindow->closeInstancePage())
+        {
+            return nullptr;
+        }
+        window = new InstanceWindow(
+            instance, embed ? m_mainWindow->instancePageParent() : nullptr);
         m_openWindows++;
         connect(window, &InstanceWindow::isClosing, this,
                 &Application::on_windowClose);
@@ -1653,6 +1706,10 @@ InstanceWindow* Application::showInstanceWindow(InstancePtr instance,
     if (!page.isEmpty())
     {
         window->selectPage(page);
+    }
+    if (!window->isWindow())
+    {
+        m_mainWindow->showInstancePage(window);
     }
     if (extras.controller)
     {

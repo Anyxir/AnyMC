@@ -69,7 +69,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="nameLabel">
         <property name="text">
-         <string>&amp;Name</string>
+         <string>Nom</string>
         </property>
         <property name="buddy">
          <cstring>nameLine</cstring>
@@ -82,7 +82,7 @@
       <item row="1" column="0">
        <widget class="QLabel" name="addressLabel">
         <property name="text">
-         <string>Address</string>
+         <string>Adresse</string>
         </property>
         <property name="buddy">
          <cstring>addressLine</cstring>
@@ -95,7 +95,7 @@
       <item row="2" column="0">
        <widget class="QLabel" name="resourcesLabel">
         <property name="text">
-         <string>Reso&amp;urces</string>
+         <string>Packs du serveur</string>
         </property>
         <property name="buddy">
          <cstring>resourceComboBox</cstring>
@@ -106,17 +106,17 @@
        <widget class="QComboBox" name="resourceComboBox">
         <item>
          <property name="text">
-          <string>Ask to download</string>
+          <string>Demander</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>Always download</string>
+          <string>Toujours télécharger</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>Never download</string>
+          <string>Ne jamais télécharger</string>
          </property>
         </item>
        </widget>
@@ -149,36 +149,42 @@
    <addaction name="actionMove_Up"/>
    <addaction name="actionMove_Down"/>
    <addaction name="actionJoin"/>
+   <addaction name="actionShortcut"/>
    <addaction name="actionRefresh"/>
   </widget>
   <action name="actionAdd">
    <property name="text">
-    <string>Add</string>
+    <string>Ajouter un serveur</string>
    </property>
   </action>
   <action name="actionRemove">
    <property name="text">
-    <string>Remove</string>
+    <string>Supprimer</string>
    </property>
   </action>
   <action name="actionMove_Up">
    <property name="text">
-    <string>Move Up</string>
+    <string>Monter</string>
    </property>
   </action>
   <action name="actionMove_Down">
    <property name="text">
-    <string>Move Down</string>
+    <string>Descendre</string>
    </property>
   </action>
   <action name="actionJoin">
    <property name="text">
-    <string>Join</string>
+    <string>Rejoindre</string>
+   </property>
+  </action>
+  <action name="actionShortcut">
+   <property name="text">
+    <string>Créer un raccourci sur le bureau</string>
    </property>
   </action>
   <action name="actionRefresh">
    <property name="text">
-    <string>Refresh</string>
+    <string>Actualiser</string>
    </property>
   </action>
  </widget>

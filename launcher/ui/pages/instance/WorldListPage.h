@@ -67,7 +67,7 @@ public:
 
     virtual QString displayName() const override
     {
-        return tr("Worlds");
+        return tr("Mondes");
     }
     virtual QIcon icon() const override
     {
@@ -106,6 +106,7 @@ private:
     std::shared_ptr<WorldList> m_worlds;
     unique_qobject_ptr<LoggedProcess> m_mceditProcess;
     bool m_mceditStarting = false;
+    bool m_backingUp = false;
 
 private slots:
     void on_actionCopy_Seed_triggered();
@@ -118,6 +119,10 @@ private slots:
     void on_actionView_Folder_triggered();
     void on_actionDatapacks_triggered();
     void on_actionReset_Icon_triggered();
+    void on_actionJoin_triggered();
+    void on_actionShortcut_triggered();
+    void on_actionBackup_triggered();
+    void on_actionRestore_triggered();
     void worldChanged(const QModelIndex& current, const QModelIndex& previous);
     void mceditState(LoggedProcess::State state);
 

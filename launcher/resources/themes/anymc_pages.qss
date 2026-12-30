@@ -1,141 +1,241 @@
-/* AnyMC — pages de la coquille (fond et titres de section).
+/* AnyMC — pages de la coquille.
  *
- * Le fond est pose sur les pages elles-memes, jamais sur QWidget : une regle
- * QWidget globale ecrasait les feuilles des cartes embarquees (PlayCard,
- * PackCard, DownloadRow) qui ciblent leur propre identifiant.
+ * Les pages sont transparentes : le decor est peint par GlassBackdrop. Ce qui
+ * se lit longtemps (listes, reglages) est pose sur #contentSurface, presque
+ * opaque ; le verre reste reserve a la navigation et aux commandes.
  */
-#homePage,
+#centralWidget,
 #discoverPage,
+#skinsPage,
 #accountsPage,
 #settingsPage,
 #settingsShell,
-#centralWidget {
-    background-color: #101314;
+#instancePage {
+    background: transparent;
     border: none;
 }
 
-/* En-tete commun des sections (spec 4.1) : titre + sous-titre a gauche,
- * actions a droite, meme grille sur les 5 pages. */
-#sectionHeader {
-    background: transparent;
+#contentSurface {
+    background-color: rgba(25, 21, 17, 232);
+    border: 1px solid rgba(255, 240, 210, 23);
+    border-radius: 20px;
 }
 
-#sectionActions {
+/* En-tete commun des sections : titre + sous-titre a gauche, actions a
+ * droite. */
+#sectionHeader,
+#sectionActions,
+#homeRecents {
     background: transparent;
 }
 
 #sectionTitle {
-    color: #f3f6f5;
-    font-size: 18pt;
-    font-weight: 700;
+    color: #f6f1e7;
+    font-size: 22pt;
+    font-weight: 600;
 }
 
 #sectionSubtitle {
-    color: #b9c2bf;
+    color: #e6dfd2;
     font-size: 10pt;
-}
-
-/* ---------- Accueil (spec 5.1) ---------- */
-
-/* Voile vert discret du hero (analyse REA modrinth : brand-gradient subtil).
- * Jeton home-veil : haut = fond de page, bas teinte verte legere. */
-#homePage {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 #101314, stop:1 #101814);
-}
-
-#homeWelcomeRow {
-    background: transparent;
-}
-
-#homeWelcome {
-    color: #f3f6f5;
-    font-size: 18pt;
-    font-weight: 700;
-    background: transparent;
-}
-
-#homeDate {
-    color: #9aa5a2;
-    font-size: 10pt;
-    background: transparent;
 }
 
 #homeSectionLabel {
-    color: #f3f6f5;
+    color: #f6f1e7;
+    font-size: 12.5pt;
+    font-weight: 600;
+}
+
+#homePlaytime {
+    color: #e6dfd2;
+    font-size: 9.5pt;
+}
+
+/* Reprendre : un clic lance l instance. */
+#recentCard {
+    background-color: rgba(25, 21, 17, 232);
+    border: 1px solid rgba(255, 240, 210, 23);
+    border-radius: 20px;
+    /* Le min-height global des boutons ecrase setMinimumHeight(). */
+    min-height: 74px;
+    padding: 0px;
+    text-align: left;
+}
+
+#recentCard:hover {
+    background-color: rgba(40, 33, 26, 240);
+    border-color: rgba(220, 183, 95, 130);
+}
+
+#recentCard:pressed {
+    background-color: rgba(58, 46, 24, 240);
+}
+
+#recentCard:focus {
+    border-color: #f0d58e;
+}
+
+#recentName {
+    color: #f6f1e7;
     font-size: 11pt;
     font-weight: 600;
     background: transparent;
 }
 
-#homeRecents,
-#homeShortcuts {
-    background: transparent;
-}
-
-/* Carte recente compacte (clic = selection, double clic = lancement). */
-#recentCard {
-    background-color: #171b1d;
-    border: 1px solid #23292c;
-    border-radius: 14px;
-    /* Le min-height global des boutons ecrase setMinimumHeight(). */
-    min-height: 62px;
-    padding: 0px;
-    text-align: left;
-    color: #f3f6f5;
-}
-
-#recentCard:hover {
-    border-color: #1bd96a;
-    background-color: #1b2124;
-}
-
-#recentCard:pressed {
-    background-color: #12321f;
-}
-
-#recentName {
-    color: #f3f6f5;
-    font-size: 10.5pt;
-    font-weight: 600;
-    background: transparent;
-}
-
 #recentMeta {
-    color: #82908c;
+    color: #a1978a;
     font-size: 9pt;
     background: transparent;
 }
 
-/* Raccourcis : cartes-actions discretes. */
-#shortcutCard {
-    background-color: #171b1d;
-    border: 1px solid #23292c;
+#recentGo {
+    background-color: rgba(220, 183, 95, 41);
+    border-radius: 19px;
+}
+
+#recentGo[first="true"] {
+    background-color: #dcb75f;
+}
+
+/* Onglets en verre : l'onglet actif est la seule surface doree pleine. */
+#glassTab {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 17px;
+    color: #c9c0b0;
+    font-size: 10.5pt;
+    min-height: 32px;
+    padding: 0 16px;
+}
+
+#glassTab:hover {
+    background-color: rgba(255, 240, 210, 20);
+    color: #f6f1e7;
+}
+
+/* La pastille doree est peinte par GlassTabs : elle glisse. */
+#glassTab:checked {
+    background-color: transparent;
+    color: #1c1507;
+    font-weight: 600;
+}
+
+#glassTab:focus {
+    border-color: #f0d58e;
+}
+
+/* Sous-pages d'une instance. */
+#subTab {
+    background-color: transparent;
+    border: 1px solid transparent;
     border-radius: 14px;
-    padding: 14px 16px;
-    color: #b9c2bf;
-    text-align: left;
+    color: #c9c0b0;
+    min-height: 26px;
+    padding: 0 12px;
 }
 
-#shortcutCard:hover {
-    border-color: #353e41;
-    background-color: #20262a;
-    color: #f3f6f5;
+#subTab:hover {
+    background-color: rgba(255, 240, 210, 16);
+    color: #f6f1e7;
 }
 
-#shortcutCard:pressed {
-    background-color: #232a2d;
+#subTab:checked {
+    background-color: rgba(220, 183, 95, 36);
+    color: #f0d58e;
 }
 
-/* Lien « Decouvrir des packs » de l etat vide. */
-#homeEmptyLink {
+#subTab:focus {
+    border-color: #dcb75f;
+}
+
+/* Boutons ronds des en-tetes. */
+#pageMore {
+    background-color: rgba(25, 21, 17, 170);
+    border: 1px solid rgba(255, 240, 210, 30);
+    border-radius: 19px;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0;
+}
+
+#pageMore:hover {
+    background-color: rgba(69, 55, 30, 200);
+}
+
+#pageMore:focus {
+    border-color: #dcb75f;
+}
+
+#pageMore::menu-indicator {
+    image: none;
+}
+
+#discoverList,
+#contentList {
+    background-color: transparent;
+    border: none;
+    outline: none;
+}
+
+/* Deja sur une surface : pas de carte dans la carte. */
+#contentSurface #emptyState {
     background: transparent;
     border: none;
-    color: #1bd96a;
-    font-size: 9.5pt;
-    padding: 0px;
 }
 
-#homeEmptyLink:hover {
-    text-decoration: underline;
+/* La page Jouer reserve 14 px a droite pour la barre de defilement. */
+#centralWidget #emptyState {
+    margin-right: 14px;
+}
+
+#contentList::item,
+#contentList::item:hover,
+#contentList::item:selected {
+    background: transparent;
+}
+
+/* Cartes de skins. */
+#skinList {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+#skinList::item {
+    background-color: rgba(25, 21, 17, 232);
+    border: 1px solid rgba(255, 240, 210, 23);
+    border-radius: 18px;
+    color: #c9c0b0;
+    margin: 0 12px 12px 0;
+    padding: 12px 6px;
+}
+
+#skinList::item:hover {
+    background-color: rgba(48, 39, 25, 232);
+}
+
+#skinList::item:selected {
+    border-color: #dcb75f;
+    color: #f6f1e7;
+}
+
+/* Cause d'un crash, au-dessus du journal. */
+#crashExplanation {
+    background: rgba(220, 183, 95, 30);
+    border: 1px solid rgba(220, 183, 95, 120);
+    border-radius: 10px;
+    color: #f6f1e7;
+    font-size: 10.5pt;
+    margin: 0 0 8px 0;
+    padding: 12px 16px;
+}
+
+/* Barre des titres. */
+#titleBarText {
+    color: #a1978a;
+    font-size: 9.5pt;
+}
+
+#titleBarText:disabled {
+    color: #6b6358;
 }

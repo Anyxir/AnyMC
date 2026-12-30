@@ -37,6 +37,10 @@
 #include "ServersPage.h"
 #include "ui_ServersPage.h"
 
+#include "ui/DesktopShortcut.h"
+#include "ui/widgets/ContentList.h"
+#include "ui/widgets/EmptyState.h"
+
 #include <FileSystem.h>
 #include <sstream>
 #include <io/stream_reader.h>
@@ -47,6 +51,7 @@
 #include <tag_list.h>
 #include <tag_compound.h>
 #include <minecraft/MinecraftInstance.h>
+#include <minecraft/RecentPlaces.h>
 #include <minecraft/launch/MinecraftServerTarget.h>
 
 #include <QFileSystemWatcher>
@@ -96,7 +101,7 @@ struct Server
     // Methods
     Server()
     {
-        m_name = QObject::tr("Minecraft Server");
+        m_name = QObject::tr("Serveur Minecraft");
     }
     Server(const QString& name, const QString& address)
     {
@@ -170,33 +175,6 @@ struct Server
     int m_maxPlayers = 0;
     quint64 m_pingGeneration = 0;
 };
-
-static std::unique_ptr<nbt::tag_compound> parseServersDat(
-    const QString& filename)
-{
-    try
-    {
-        QByteArray input = FS::read(filename);
-        std::istringstream foo(std::string(input.constData(), input.size()));
-        auto pair = nbt::io::read_compound(foo);
-
-        if (pair.first != "")
-        {
-            return nullptr;
-        }
-
-        if (pair.second == nullptr)
-        {
-            return nullptr;
-        }
-
-        return std::move(pair.second);
-    }
-    catch (...)
-    {
-        return nullptr;
-    }
-}
 
 static bool serializeServerDat(const QString& filename,
                                nbt::tag_compound* levelInfo)
@@ -904,9 +882,9 @@ public:
                         }
                         if (!m_servers[row].m_up)
                         {
-                            return tr("Offline");
+                            return tr("Hors ligne");
                         }
-                        return tr("%1 / %2 players")
+                        return tr("%1 / %2 joueurs")
                             .arg(QLocale().toString(
                                 m_servers[row].m_currentPlayers))
                             .arg(QLocale().toString(
@@ -1297,15 +1275,50 @@ ServersPage::ServersPage(InstancePtr inst, QWidget* parent)
     connect(ui->serversView, &QTreeView::customContextMenuRequested, this,
             &ServersPage::ShowContextMenu);
 
-    auto head = ui->serversView->header();
-    if (head->count())
-    {
-        head->setSectionResizeMode(0, QHeaderView::Stretch);
-        for (int i = 1; i < head->count(); i++)
-        {
-            head->setSectionResizeMode(i, QHeaderView::ResizeToContents);
-        }
-    }
+    ui->toolBar->hide();
+    auto* header = new PageHeader(this);
+    header->addButton(ui->actionRefresh, QStringLiteral("actualiser"));
+    header->addButton(ui->actionAdd, QStringLiteral("plus"), true);
+    connect(header, &PageHeader::menuRequested, this,
+            [this](const QPoint& global) {
+                ShowContextMenu(ui->serversView->mapFromGlobal(global));
+            });
+    auto* empty = new EmptyState(this);
+    empty->setIcon(APPLICATION->getThemedIcon("serveurs"));
+    empty->setTitle(tr("Aucun serveur"));
+    empty->setSubtitle(
+        tr("Ajoute une adresse pour rejoindre le serveur en un clic."));
+    auto* box = qobject_cast<QBoxLayout*>(ui->centralwidget->layout());
+    box->insertWidget(0, header, 0, Qt::AlignRight);
+    box->insertWidget(1, empty, 1, Qt::AlignCenter);
+
+    auto* view = ui->serversView;
+    setupContentList(view, 0);
+    view->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    showWhenEmpty(view, empty);
+    auto* delegate = new PlayRowDelegate(
+        [](const QModelIndex& index) {
+            const QString players = index.siblingAtColumn(2).data().toString();
+            const QString ping = index.siblingAtColumn(3).data().toString();
+            ContentRow row;
+            row.title = index.data().toString();
+            row.meta = index.siblingAtColumn(1).data().toString();
+            row.description = index.data(Qt::ToolTipRole).toString();
+            QStringList state{ players, ping, row.description.simplified() };
+            state.removeAll(QString());
+            row.description = state.join(QStringLiteral("  ·  "));
+            row.icon = index.data(Qt::DecorationRole)
+                           .value<QIcon>()
+                           .pixmap(QSize(64, 64));
+            return row;
+        },
+        view);
+    view->setItemDelegate(delegate);
+    connect(delegate, &PlayRowDelegate::played, this,
+            [this](const QModelIndex& index) {
+                ui->serversView->setCurrentIndex(index);
+                on_actionJoin_triggered();
+            });
 
     auto selectionModel = ui->serversView->selectionModel();
     connect(selectionModel, &QItemSelectionModel::currentChanged, this,
@@ -1458,6 +1471,7 @@ void ServersPage::updateState()
     ui->actionMove_Up->setEnabled(serverEditEnabled);
     ui->actionRemove->setEnabled(serverEditEnabled);
     ui->actionJoin->setEnabled(serverEditEnabled);
+    ui->actionShortcut->setEnabled(server);
 
     if (server)
     {
@@ -1524,10 +1538,26 @@ void ServersPage::on_actionMove_Down_triggered()
 
 void ServersPage::on_actionJoin_triggered()
 {
-    const auto& address = m_model->at(currentServer)->m_address;
+    const auto* server = m_model->at(currentServer);
+    if (!server || server->m_address.trimmed().isEmpty())
+    {
+        return;
+    }
+    // Copie : le jeu qui demarre recharge la liste.
+    const QString address = server->m_address;
     APPLICATION->launch(m_inst, true, false, nullptr,
                         std::make_shared<MinecraftServerTarget>(
                             MinecraftServerTarget::parse(address)));
+}
+
+void ServersPage::on_actionShortcut_triggered()
+{
+    if (const auto* server = m_model->at(currentServer))
+    {
+        createDesktopShortcut(
+            this, server->m_name,
+            { "--launch=" + m_inst->id(), "--server=" + server->m_address });
+    }
 }
 
 void ServersPage::on_actionRefresh_triggered()

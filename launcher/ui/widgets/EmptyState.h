@@ -34,6 +34,9 @@ public:
     /*! Retire l'action secondaire si presente. */
     void clearSecondaryAction();
 
+protected:
+    void showEvent(QShowEvent* event) override;
+
 private:
     QVBoxLayout* m_layout;
     QLabel* m_iconLabel;

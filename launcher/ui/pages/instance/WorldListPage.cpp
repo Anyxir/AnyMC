@@ -35,13 +35,20 @@
  */
 
 #include "WorldListPage.h"
+#include "ui/DesktopShortcut.h"
+#include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/WorldDataPacksDialog.h"
+#include "ui/widgets/ContentList.h"
+#include "ui/widgets/EmptyState.h"
 #include "ui_WorldListPage.h"
 #include "minecraft/WorldList.h"
 #include "minecraft/World.h"
+#include "minecraft/WorldBackup.h"
 #include "minecraft/MinecraftInstance.h"
 
 #include <QEvent>
+#include <QFutureWatcher>
+#include <QtConcurrentRun>
 #include <QMenu>
 #include <QKeyEvent>
 #include <QClipboard>
@@ -127,9 +134,54 @@ WorldListPage::WorldListPage(BaseInstance* inst,
     connect(ui->worldTreeView, &QTreeView::customContextMenuRequested, this,
             &WorldListPage::ShowContextMenu);
 
-    auto head = ui->worldTreeView->header();
-    head->setSectionResizeMode(0, QHeaderView::Stretch);
-    head->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    ui->toolBar->hide();
+    auto* header = new PageHeader(this);
+    header->addButton(ui->actionAdd, QStringLiteral("plus"));
+    connect(header, &PageHeader::menuRequested, this,
+            [this](const QPoint& global) {
+                ShowContextMenu(ui->worldTreeView->mapFromGlobal(global));
+            });
+    auto* empty = new EmptyState(this);
+    empty->setIcon(APPLICATION->getThemedIcon("monde"));
+    empty->setTitle(tr("Aucun monde"));
+    empty->setSubtitle(tr("Crée ton premier monde dans le jeu, ou ajoute-en un "
+                          "depuis un fichier zip."));
+    ui->verticalLayout->insertWidget(0, header, 0, Qt::AlignRight);
+    ui->verticalLayout->insertWidget(1, empty, 1, Qt::AlignCenter);
+
+    auto* view = ui->worldTreeView;
+    setupContentList(view, WorldList::NameColumn);
+    view->header()->setSectionResizeMode(WorldList::NameColumn,
+                                         QHeaderView::Stretch);
+    view->sortByColumn(WorldList::LastPlayedColumn, Qt::DescendingOrder);
+    showWhenEmpty(view, empty);
+    auto* delegate = new PlayRowDelegate(
+        [](const QModelIndex& index) {
+            ContentRow row;
+            row.title = index.data().toString();
+            row.meta =
+                index.siblingAtColumn(WorldList::GameModeColumn)
+                    .data()
+                    .toString() +
+                QStringLiteral("  ·  ") +
+                index.siblingAtColumn(WorldList::SizeColumn).data().toString();
+            row.description =
+                tr("Joué le %1")
+                    .arg(QLocale().toString(
+                        index.data(WorldList::LastPlayedRole).toDateTime(),
+                        QLocale::ShortFormat));
+            row.icon = index.data(Qt::DecorationRole)
+                           .value<QIcon>()
+                           .pixmap(QSize(64, 64));
+            return row;
+        },
+        view);
+    view->setItemDelegate(delegate);
+    connect(delegate, &PlayRowDelegate::played, this,
+            [this](const QModelIndex& index) {
+                ui->worldTreeView->setCurrentIndex(index);
+                on_actionJoin_triggered();
+            });
 
     connect(ui->worldTreeView->selectionModel(),
             &QItemSelectionModel::currentChanged, this,
@@ -218,12 +270,14 @@ void WorldListPage::on_actionRemove_triggered()
     // ended up in its row.
     QPersistentModelIndex worldIndex(proxiedIndex);
 
-    auto result = QMessageBox::question(
-        this, tr("Are you sure?"),
-        tr("This will remove the selected world permenantly.\n"
-           "The world will be gone forever (A LONG TIME).\n"
-           "\n"
-           "Do you want to continue?"));
+    auto result =
+        CustomMessageBox::destructive(
+            this, tr("Supprimer ce monde"),
+            tr("Supprimer « %1 » ? Ce monde sera perdu pour toujours.")
+                .arg(m_worlds->data(proxiedIndex, WorldList::NameRole)
+                         .toString()),
+            tr("Supprimer"))
+            ->exec();
     if (result != QMessageBox::Yes)
     {
         return;
@@ -261,6 +315,105 @@ void WorldListPage::on_actionDatapacks_triggered()
                                 FS::PathCombine(fullPath, "datapacks"), this);
 
     dialog.exec();
+}
+
+void WorldListPage::on_actionJoin_triggered()
+{
+    const auto index = getSelectedWorld();
+    if (index.isValid())
+    {
+        APPLICATION->launch(
+            m_inst->shared_from_this(), true, false, nullptr,
+            std::make_shared<MinecraftServerTarget>(
+                MinecraftServerTarget::forWorld(
+                    index.data(Qt::ToolTipRole).toString())));
+    }
+}
+
+void WorldListPage::on_actionShortcut_triggered()
+{
+    const auto index = getSelectedWorld();
+    if (index.isValid())
+    {
+        createDesktopShortcut(
+            this, index.data(WorldList::NameRole).toString(),
+            { "--launch=" + m_inst->id(),
+              "--world=" + index.data(Qt::ToolTipRole).toString() });
+    }
+}
+
+void WorldListPage::on_actionBackup_triggered()
+{
+    const auto index = getSelectedWorld();
+    if (!index.isValid() || m_backingUp ||
+        !worldSafetyNagQuestion(tr("Sauvegarder le monde")))
+    {
+        return;
+    }
+    const QString name = index.data(WorldList::NameRole).toString();
+    const QString folder = index.data(Qt::ToolTipRole).toString();
+    m_backingUp = true;
+    ui->actionBackup->setEnabled(false);
+    auto* watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [=]() {
+        const QString error = watcher->result();
+        watcher->deleteLater();
+        m_backingUp = false;
+        ui->actionBackup->setEnabled(getSelectedWorld().isValid());
+        CustomMessageBox::selectable(
+            this, tr("Sauvegarder le monde"),
+            error.isEmpty()
+                ? tr("« %1 » est sauvegardé.").arg(name)
+                : tr("« %1 » n'est pas sauvegardé : %2.").arg(name, error),
+            error.isEmpty() ? QMessageBox::Information : QMessageBox::Warning)
+            ->exec();
+    });
+    watcher->setFuture(QtConcurrent::run([root = m_inst->gameRoot(), folder]() {
+        const std::atomic_bool cancelled = false;
+        return WorldBackup::create(root, folder, WorldBackup::Kind::Manual,
+                                   cancelled);
+    }));
+}
+
+void WorldListPage::on_actionRestore_triggered()
+{
+    // Toutes : un monde supprime n'est plus dans la liste.
+    const auto backups = WorldBackup::list(m_inst->gameRoot());
+    const QString title = tr("Restaurer une sauvegarde");
+    if (backups.isEmpty())
+    {
+        CustomMessageBox::selectable(
+            this, title, tr("Cette instance n'a pas encore de sauvegarde."),
+            QMessageBox::Information)
+            ->exec();
+        return;
+    }
+    QStringList names;
+    for (const auto& backup : backups)
+    {
+        names.append(backup.fileName());
+    }
+    bool ok = false;
+    const QString chosen = QInputDialog::getItem(
+        this, title,
+        tr("La sauvegarde devient un nouveau monde. Rien n'est remplacé."),
+        names, 0, false, &ok);
+    if (!ok)
+    {
+        return;
+    }
+    World world(backups.at(names.indexOf(chosen)));
+    m_worlds->stopWatching();
+    const bool restored =
+        world.isValid() && world.install(m_worlds->dir().absolutePath());
+    m_worlds->startWatching();
+    if (!restored)
+    {
+        CustomMessageBox::selectable(this, title,
+                                     tr("Cette sauvegarde est illisible."),
+                                     QMessageBox::Warning)
+            ->exec();
+    }
 }
 
 void WorldListPage::on_actionReset_Icon_triggered()
@@ -316,7 +469,7 @@ void WorldListPage::on_actionMCEdit_triggered()
         return;
     }
 
-    if (!worldSafetyNagQuestion(tr("Open World in MCEdit")))
+    if (!worldSafetyNagQuestion(tr("Ouvrir le monde dans MCEdit")))
     {
         return;
     }
@@ -389,6 +542,9 @@ void WorldListPage::worldChanged(const QModelIndex& /*current*/,
     ui->actionCopy->setEnabled(enable);
     ui->actionRename->setEnabled(enable);
     ui->actionDatapacks->setEnabled(enable);
+    ui->actionJoin->setEnabled(enable);
+    ui->actionShortcut->setEnabled(enable);
+    ui->actionBackup->setEnabled(enable && !m_backingUp);
     bool hasIcon = !index.data(WorldList::IconFileRole).isNull();
     ui->actionReset_Icon->setEnabled(enable && hasIcon);
 }
@@ -396,8 +552,8 @@ void WorldListPage::worldChanged(const QModelIndex& /*current*/,
 void WorldListPage::on_actionAdd_triggered()
 {
     auto list = GuiUtil::BrowseForFiles(displayName(),
-                                        tr("Select a Minecraft world zip"),
-                                        tr("Minecraft World Zip File (*.zip)"),
+                                        tr("Choisir un monde Minecraft (zip)"),
+                                        tr("Monde Minecraft (*.zip)"),
                                         QString(), this->parentWidget());
     if (!list.empty())
     {
@@ -421,8 +577,8 @@ bool WorldListPage::worldSafetyNagQuestion(const QString& actionType)
     {
         auto result = QMessageBox::question(
             this, actionType,
-            tr("Changing a world while Minecraft is running is potentially "
-               "unsafe.\nDo you wish to proceed?"));
+            tr("Minecraft est ouvert : toucher à un monde maintenant peut "
+               "l'abîmer.\nContinuer quand même ?"));
         if (result == QMessageBox::No)
         {
             return false;
@@ -439,7 +595,7 @@ void WorldListPage::on_actionCopy_triggered()
         return;
     }
 
-    if (!worldSafetyNagQuestion(tr("Copy World")))
+    if (!worldSafetyNagQuestion(tr("Dupliquer le monde")))
     {
         return;
     }
@@ -449,8 +605,8 @@ void WorldListPage::on_actionCopy_triggered()
     auto worldVariant = m_worlds->data(index, WorldList::ObjectRole);
     World world = *(World*)worldVariant.value<void*>();
     bool ok = false;
-    QString name = QInputDialog::getText(this, tr("World name"),
-                                         tr("Enter a new name for the copy."),
+    QString name = QInputDialog::getText(this, tr("Nom du monde"),
+                                         tr("Nom de la copie"),
                                          QLineEdit::Normal, world.name(), &ok);
 
     if (ok && name.length() > 0)
@@ -467,7 +623,7 @@ void WorldListPage::on_actionRename_triggered()
         return;
     }
 
-    if (!worldSafetyNagQuestion(tr("Rename World")))
+    if (!worldSafetyNagQuestion(tr("Renommer le monde")))
     {
         return;
     }
@@ -478,8 +634,8 @@ void WorldListPage::on_actionRename_triggered()
     World world = *(World*)worldVariant.value<void*>();
 
     bool ok = false;
-    QString name = QInputDialog::getText(this, tr("World name"),
-                                         tr("Enter a new world name."),
+    QString name = QInputDialog::getText(this, tr("Nom du monde"),
+                                         tr("Nouveau nom"),
                                          QLineEdit::Normal, world.name(), &ok);
 
     if (ok && name.length() > 0)

@@ -87,7 +87,6 @@ private:
 
     QHash<QString, ModDownloadTask*> m_tasks;
     ModAPI::ResourceType m_type;
-    QString m_typeString;
     BaseInstance* m_instance;
 
     bool m_no_updates = false;

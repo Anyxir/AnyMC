@@ -31,10 +31,10 @@ ResourcePackPage::ResourcePackPage(
     ui->actionViewConfigs->setVisible(false);
 
     setupDownloadAction(
-        tr("Download Resource Packs"),
-        tr("Download resource packs from online mod platforms"));
+        tr("Télécharger depuis Modrinth ou une autre source"), ModAPI::ResourcePack);
     connect(ui->actionDownloadItem, &QAction::triggered, this,
             &ResourcePackPage::installResourcePacks);
+    setupPackUpdates({ "minecraft" });
 }
 
 void ResourcePackPage::installResourcePacks()

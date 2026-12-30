@@ -36,5 +36,24 @@ public:
 
 protected:
     // run the given download tasks
-    void runTasks(const QList<ModDownloadTask*>& toRun);
+    bool runTasks(const QList<ModDownloadTask*>& toRun);
+
+    /*! Ajoute « Mettre a jour » ; loaders : ceux de ce type de pack chez
+     *  Modrinth. */
+    void setupPackUpdates(const QStringList& loaders);
+    void runningStateChanged(bool running) override;
+
+private:
+    struct Update
+    {
+        QString oldName;
+        ModPlatform::IndexedPack pack;
+        ModPlatform::IndexedVersion version;
+    };
+
+    void findUpdates(const QStringList& loaders);
+    void installUpdates(const QList<Update>& updates);
+    void updatesFailed();
+
+    bool m_packUpdates = false;
 };

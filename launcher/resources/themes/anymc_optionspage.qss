@@ -1,4 +1,4 @@
 /* AnyMC — page de synchronisation des parametres. */
 #anymcOptionsPage {
-    background-color: #171b1d;
+    background-color: #1c1814;
 }

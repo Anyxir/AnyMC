@@ -66,6 +66,7 @@ MinecraftPage::MinecraftPage(QWidget* parent)
           { QStringLiteral("miscTab"),
             { QStringLiteral("CloseAfterLaunch"),
               QStringLiteral("QuitAfterGameStop"),
+              QStringLiteral("AutoBackupWorlds"),
               QStringLiteral("UseLoki") } } },
         [this] {
             loadSettings();
@@ -122,6 +123,7 @@ void MinecraftPage::applySettings()
     // Miscellaneous
     s->set("CloseAfterLaunch", ui->closeAfterLaunchCheck->isChecked());
     s->set("QuitAfterGameStop", ui->quitAfterGameStopCheck->isChecked());
+    s->set("AutoBackupWorlds", ui->autoBackupCheck->isChecked());
     s->set("UseLoki", ui->agentCheckbox->isChecked());
 }
 
@@ -163,6 +165,7 @@ void MinecraftPage::loadSettings()
     ui->closeAfterLaunchCheck->setChecked(s->get("CloseAfterLaunch").toBool());
     ui->quitAfterGameStopCheck->setChecked(
         s->get("QuitAfterGameStop").toBool());
+    ui->autoBackupCheck->setChecked(s->get("AutoBackupWorlds").toBool());
     ui->agentCheckbox->setChecked(s->get("UseLoki").toBool());
 }
 

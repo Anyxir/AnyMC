@@ -1,5 +1,7 @@
 #include "LogoCache.h"
 
+#include "ui/ImageDecoder.h"
+
 #include "Application.h"
 #include "net/NetJob.h"
 #include "net/Download.h"
@@ -86,7 +88,7 @@ void LogoCache::request(const QString& name, const QString& url)
 void LogoCache::onDownloaded(const QString& name, const QString& file)
 {
     m_loading.removeAll(name);
-    m_icons.insert(name, QIcon(file));
+    m_icons.insert(name, QIcon(QPixmap::fromImage(decodeImageFile(file))));
     emit logoLoaded(name);
 }
 

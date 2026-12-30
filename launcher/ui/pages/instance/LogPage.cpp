@@ -35,6 +35,10 @@
  */
 
 #include "LogPage.h"
+#include "launch/CrashExplainer.h"
+
+#include <QDir>
+#include <QLabel>
 #include "ui_LogPage.h"
 
 #include <QApplication>
@@ -185,6 +189,13 @@ LogPage::LogPage(InstancePtr instance, QWidget* parent)
 {
     ui->setupUi(this);
     ui->tabWidget->tabBar()->hide();
+    m_explanation = new QLabel(this);
+    m_explanation->setObjectName(QStringLiteral("crashExplanation"));
+    m_explanation->setTextFormat(Qt::PlainText);
+    m_explanation->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_explanation->setWordWrap(true);
+    m_explanation->hide();
+    ui->verticalLayout->insertWidget(0, m_explanation);
 
     m_proxy = new LogFormatProxyModel(this);
     // set up text colors in the log proxy and adapt them to the current theme
@@ -276,14 +287,24 @@ void LogPage::UIToModelState()
 void LogPage::setInstanceLaunchTaskChanged(shared_qobject_ptr<LaunchTask> proc,
                                            bool initial)
 {
+    if (m_process)
+    {
+        disconnect(m_process.get(), nullptr, this, nullptr);
+    }
     m_process = proc;
+    m_explanation->hide();
     if (m_process)
     {
         m_model = proc->getLogModel();
+        connect(m_process.get(), &Task::failed, this, &LogPage::explain);
         m_proxy->setSourceModel(m_model.get());
         if (initial)
         {
             modelStateToUI();
+            if (m_process->getState() == Task::State::Failed)
+            {
+                explain();
+            }
         }
         else
         {
@@ -295,6 +316,27 @@ void LogPage::setInstanceLaunchTaskChanged(shared_qobject_ptr<LaunchTask> proc,
         m_proxy->setSourceModel(nullptr);
         m_model.reset();
     }
+}
+
+void LogPage::explain()
+{
+    QString log = m_model->toPlainText();
+    const auto reports =
+        QDir(m_instance->gameRoot() + "/crash-reports")
+            .entryInfoList({ "*.txt" }, QDir::Files, QDir::Time);
+    if (!reports.isEmpty() &&
+        reports.first().lastModified().toMSecsSinceEpoch() >=
+            m_instance->lastLaunch())
+    {
+        QFile report(reports.first().absoluteFilePath());
+        if (report.open(QIODevice::ReadOnly))
+        {
+            log += '\n' + QString::fromUtf8(report.readAll());
+        }
+    }
+    const QString text = explainCrash(log);
+    m_explanation->setText(text);
+    m_explanation->setVisible(!text.isEmpty());
 }
 
 void LogPage::onInstanceLaunchTaskChanged(shared_qobject_ptr<LaunchTask> proc)

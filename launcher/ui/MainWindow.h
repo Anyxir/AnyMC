@@ -42,6 +42,8 @@
 #include <memory>
 
 #include <QMainWindow>
+#include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QList>
 #include <QUrl>
 #include <QString>
@@ -51,6 +53,7 @@
 
 #include "BaseInstance.h"
 #include "QObjectPtr.h"
+#include "minecraft/RecentPlaces.h"
 #include "tasks/Task.h"
 #include "updater/GoUpdate.h"
 
@@ -59,10 +62,10 @@ class QToolButton;
 class InstanceProxyModel;
 class LabeledToolButton;
 class QLabel;
-class ElidedLabel;
 class MinecraftLauncher;
 class BaseProfilerFactory;
 class InstanceView;
+class InstanceWindow;
 class KonamiCode;
 class InstanceTask;
 
@@ -73,14 +76,21 @@ class MainWindow : public QMainWindow
     class Ui;
 
 public:
+    void showDiscover(const InstancePtr& instance, int type);
     explicit MainWindow(QWidget* parent = 0);
     ~MainWindow();
 
     bool eventFilter(QObject* obj, QEvent* ev) override;
     void closeEvent(QCloseEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
     void changeEvent(QEvent* event) override;
 
     void checkInstancePathForProblems();
+
+    QWidget* instancePageParent() const;
+    void showInstancePage(InstanceWindow* page);
+    /*! Enregistre et ferme la page d'instance ; false si elle refuse. */
+    bool closeInstancePage();
 
     void updatesAllowedChanged(bool allowed);
 
@@ -90,9 +100,12 @@ signals:
 
 protected:
     QMenu* createPopupMenu() override;
+    void showEvent(QShowEvent* event) override;
+
+private:
+    bool m_entered = false;
 
 private slots:
-    void onCatToggled(bool);
 
     void keepInstanceToolbarVertical();
 
@@ -224,7 +237,6 @@ private slots:
     void repopulateAccountsMenu();
 
 
-    void updateCat();
 
     /*!
      * Runs the DownloadTask and installs updates.
@@ -235,24 +247,16 @@ private slots:
 
     void globalSettingsClosed();
 
-    /* AnyMC Packs : catalogue, installation des paquets publies. */
-    void reloadAnyMCPacks();
-    void createShellFooter();
+    void createMoreMenu();
     void animateSectionChange(int index);
 public slots:
-    void anyMCPacksReady(const QVector<class AnyMCPack>& packs);
-    void anyMCPacksFailed(const QString& reason);
-
-    /*! Reapplique l'etat d'installation sur les cartes du catalogue. */
-    void refreshPackStates();
-
     /*! Comptes (spec 5.4) : reconstruit ou resynchronise les cartes de la
      *  page Comptes. Publique : appelee aussi par la coquille (setupUi). */
     void refreshAccountCards();
 
-    /*! Accueil (spec 5.1) : bienvenue, carte principale, recents, raccourcis,
-     * etat vide. Publique : appelee aussi par la coquille (setupUi). */
+    /*! Page Jouer : cartes « Reprendre » et visibilite des blocs. */
     void refreshHome();
+    void scanRecentPlaces();
 
 #ifndef Q_OS_MACOS
     void keyReleaseEvent(QKeyEvent* event) override;
@@ -263,13 +267,14 @@ public slots:
 private:
     void retranslateUi();
 
-    /*! Filtres de la page Decouvrir (spec 5.3) : recherche + combos,
-     *  repositionne les cartes (A la une + grille). */
-    void applyPackFilters();
+    /*! Navigue comme un clic dans le rail (AnyMCSidebar::Section). */
+    void showSection(int section);
+    void setAccountLabel(const QString& label);
+    void installModpack(const QString& iconName, const QString& iconFile,
+                        InstanceTask* task);
 
     void addInstance(QString url = QString());
     void activateInstance(InstancePtr instance);
-    void setCatBackground(bool enabled);
     void updateInstanceToolIcon(QString new_icon);
     void setSelectedInstanceById(const QString& id);
     void updateStatusCenter();
@@ -300,24 +305,20 @@ private:
     // these are managed by Qt's memory management model!
     InstanceView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;
-    ElidedLabel* m_statusLeft = nullptr;
-    QLabel* m_statusCenter = nullptr;
     QMenu* accountMenu = nullptr;
     QToolButton* accountMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;
 
 
-    // Catalogue AnyMC Packs (page Decouvrir)
-    class PackIndex* m_packIndex = nullptr;
-    QVector<class AnyMCPack> m_anyMCPacks;
-    /*! Catalogue recu pendant une installation : a recharger ensuite. */
-    bool m_packReloadPending = false;
-
     // Suivi des taches + notifications (Jalon 2, remplacent l ecran
     // Telechargements supprime).
     class TaskFeedbackModel* m_taskFeedback = nullptr;
     class AnyMCToast* m_toasts = nullptr;
+    InstanceWindow* m_instancePage = nullptr;
 
+    QFutureWatcher<QList<RecentPlace>> m_recentScan;
+    QElapsedTimer m_recentScanAge;
+    QList<RecentPlace> m_recentPlaces;
     InstancePtr m_selectedInstance;
     QString m_currentInstIcon;
 

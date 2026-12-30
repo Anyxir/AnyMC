@@ -24,33 +24,22 @@
     <property name="bottomMargin">
      <number>0</number>
     </property>
-    <item row="4" column="1" colspan="3">
-     <layout class="QGridLayout" name="gridLayout_2">
-      <item row="0" column="1">
+    <item row="0" column="1" colspan="3">
+     <layout class="QHBoxLayout" name="headerLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <item>
        <widget class="QLineEdit" name="filterEdit">
         <property name="clearButtonEnabled">
          <bool>true</bool>
         </property>
-       </widget>
-      </item>
-      <item row="0" column="0">
-       <widget class="QLabel" name="filterLabel">
-        <property name="text">
-         <string>Filter:</string>
+        <property name="placeholderText">
+         <string>Filtrer</string>
         </property>
        </widget>
       </item>
      </layout>
-    </item>
-    <item row="2" column="1" colspan="3">
-     <widget class="InfoFrame" name="frame">
-      <property name="sizePolicy">
-       <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
-        <horstretch>0</horstretch>
-        <verstretch>0</verstretch>
-       </sizepolicy>
-      </property>
-     </widget>
     </item>
     <item row="1" column="1" colspan="3">
      <widget class="ModListView" name="treeView">
@@ -94,47 +83,47 @@
   </widget>
   <action name="actionAddItem">
    <property name="text">
-    <string>&amp;Add</string>
+    <string>Ajouter un fichier</string>
    </property>
    <property name="toolTip">
-    <string>Add</string>
+    <string>Ajouter un fichier déjà téléchargé</string>
    </property>
   </action>
   <action name="actionRemoveItem">
    <property name="text">
-    <string>&amp;Remove</string>
+    <string>Supprimer</string>
    </property>
    <property name="toolTip">
-    <string>Remove selected item</string>
+    <string>Supprimer la sélection</string>
    </property>
   </action>
   <action name="actionEnableItem">
    <property name="text">
-    <string>&amp;Enable</string>
+    <string>Activer</string>
    </property>
    <property name="toolTip">
-    <string>Enable selected item</string>
+    <string>Activer la sélection</string>
    </property>
   </action>
   <action name="actionDisableItem">
    <property name="text">
-    <string>&amp;Disable</string>
+    <string>Désactiver</string>
    </property>
    <property name="toolTip">
-    <string>Disable selected item</string>
+    <string>Désactiver la sélection</string>
    </property>
   </action>
   <action name="actionViewConfigs">
    <property name="text">
-    <string>View &amp;Configs</string>
+    <string>Dossier de configuration</string>
    </property>
    <property name="toolTip">
-    <string>Open the 'config' folder in the system file manager.</string>
+    <string>Ouvrir le dossier config de l'instance</string>
    </property>
   </action>
   <action name="actionViewFolder">
    <property name="text">
-    <string>View &amp;Folder</string>
+    <string>Ouvrir le dossier</string>
    </property>
   </action>
   <action name="actionDownloadItem">
@@ -142,10 +131,10 @@
     <bool>false</bool>
    </property>
    <property name="text">
-    <string>&amp;Download</string>
+    <string>Autres sources...</string>
    </property>
    <property name="toolTip">
-    <string>Download a new resource</string>
+    <string>Télécharger depuis une autre source</string>
    </property>
   </action>
   <action name="actionUpdateItem">
@@ -153,10 +142,10 @@
     <bool>false</bool>
    </property>
    <property name="text">
-    <string>Check for &amp;Updates</string>
+    <string>Mettre à jour</string>
    </property>
    <property name="toolTip">
-    <string>Try to check or update all selected resources (all resources if none are selected)</string>
+    <string>Mettre à jour la sélection, ou tout si rien n'est sélectionné</string>
    </property>
   </action>
   <action name="actionDisableUpdates">
@@ -164,10 +153,10 @@
     <bool>false</bool>
    </property>
    <property name="text">
-    <string>Disable Update Check</string>
+    <string>Bloquer les mises à jour</string>
    </property>
    <property name="toolTip">
-    <string>Disable mod updates for selected resources</string>
+    <string>Ne plus proposer de mise à jour pour la sélection</string>
    </property>
   </action>
  </widget>
@@ -176,12 +165,6 @@
    <class>ModListView</class>
    <extends>QTreeView</extends>
    <header>ui/widgets/ModListView.h</header>
-  </customwidget>
-  <customwidget>
-   <class>InfoFrame</class>
-   <extends>QFrame</extends>
-   <header>ui/widgets/InfoFrame.h</header>
-   <container>1</container>
   </customwidget>
   <customwidget>
    <class>WideBar</class>

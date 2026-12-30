@@ -4,6 +4,7 @@
 #include <toml++/toml.h>
 #include <QByteArray>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -16,9 +17,31 @@
 #include "Json.h"
 #include "MMCZip.h"
 #include "settings/INIFile.h"
+#include "ui/ImageDecoder.h"
 
 namespace
 {
+
+// Fabric and Quilt: a path, or an object of paths by size
+QString iconPath(const QJsonValue& value)
+{
+    if (!value.isObject())
+    {
+        return value.toString();
+    }
+    const auto sizes = value.toObject();
+    QString best;
+    int best_size = -1;
+    for (auto it = sizes.begin(); it != sizes.end(); ++it)
+    {
+        if (it.key().toInt() > best_size)
+        {
+            best_size = it.key().toInt();
+            best = it.value().toString();
+        }
+    }
+    return best;
+}
 
 ModDetails getInfoFromArray(QJsonArray arr)
 {
@@ -49,6 +72,7 @@ ModDetails getInfoFromArray(QJsonArray arr)
     }
     details.homeurl = homeurl;
     details.description = firstObj.value("description").toString();
+    details.icon_path = firstObj.value("logoFile").toString();
     QJsonArray authors = firstObj.value("authorList").toArray();
     if (authors.size() == 0)
     {
@@ -210,6 +234,15 @@ ModDetails ReadMCModTOML(QByteArray contents)
     }
     details.homeurl = homeurl;
 
+    if (auto logoDatum = (*modsTable)["logoFile"].as_string())
+    {
+        details.icon_path = QString::fromStdString(logoDatum->get());
+    }
+    else if (auto rootLogoDatum = tomlData["logoFile"].as_string())
+    {
+        details.icon_path = QString::fromStdString(rootLogoDatum->get());
+    }
+
     return details;
 }
 
@@ -231,6 +264,7 @@ ModDetails ReadFabricModInfo(QByteArray contents)
     details.name = object.contains("name") ? object.value("name").toString()
                                            : details.mod_id;
     details.description = object.value("description").toString();
+    details.icon_path = iconPath(object.value("icon"));
 
     if (schemaVersion >= 1)
     {
@@ -292,6 +326,7 @@ ModDetails ReadQuiltModInfo(QByteArray contents)
                 Json::ensureString(modMetadata.value("name"), details.mod_id);
             details.description =
                 Json::ensureString(modMetadata.value("description"));
+            details.icon_path = iconPath(modMetadata.value("icon"));
 
             auto modContributors =
                 Json::ensureObject(modMetadata.value("contributors"));
@@ -446,6 +481,21 @@ void LocalModParseTask::processAsZip()
                  MMCZip::readFile(&zip, "forgeversion.properties"))
     {
         m_result->details = ReadForgeInfo(std::move(*forgeVersion));
+    }
+
+    auto& details = m_result->details;
+    if (!details.icon_path.isEmpty())
+    {
+        const auto path = QDir::cleanPath("/" + details.icon_path).mid(1);
+        if (auto data = MMCZip::readFile(&zip, path))
+        {
+            const auto image = decodeImage(*data);
+            details.icon =
+                image.width() > 96 || image.height() > 96
+                    ? image.scaled(96, 96, Qt::KeepAspectRatio,
+                                   Qt::SmoothTransformation)
+                    : image;
+        }
     }
 
     zip.close();

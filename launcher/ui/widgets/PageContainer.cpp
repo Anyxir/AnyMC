@@ -56,6 +56,7 @@
 
 #include <utility>
 
+#include "ui/Motion.h"
 #include "ui/widgets/IconLabel.h"
 
 #include "DesktopServices.h"
@@ -95,7 +96,18 @@ PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId,
     auto pages = pageProvider->getPages();
     for (auto page : std::as_const(pages))
     {
-        page->stackIndex = m_pageStack->addWidget(dynamic_cast<QWidget*>(page));
+        auto* widget = dynamic_cast<QWidget*>(page);
+        // Une page haute defile : sans cela elle agrandirait toute la fenetre.
+        if (!scrollContent && widget->minimumSizeHint().height() > 400)
+        {
+            auto* scroll = new QScrollArea(this);
+            scroll->setObjectName(QStringLiteral("settingsContentScroll"));
+            scroll->setFrameShape(QFrame::NoFrame);
+            scroll->setWidgetResizable(true);
+            scroll->setWidget(widget);
+            widget = scroll;
+        }
+        page->stackIndex = m_pageStack->addWidget(widget);
         page->listIndex = counter;
         page->setParentContainer(this);
         counter++;
@@ -144,6 +156,19 @@ bool PageContainer::selectPage(QString pageId)
     return false;
 }
 
+const QList<BasePage*>& PageContainer::pages() const
+{
+    return m_model->pages();
+}
+
+void PageContainer::hideNavigation()
+{
+    m_pageList->hide();
+    m_header->hide();
+    m_iconHeader->hide();
+    m_layout->setContentsMargins(0, 0, 0, 0);
+}
+
 void PageContainer::refreshContainer()
 {
     m_proxyModel->invalidate();
@@ -161,6 +186,7 @@ void PageContainer::refreshContainer()
             // select?
         }
     }
+    emit refreshed();
 }
 
 void PageContainer::createUI()
@@ -265,6 +291,11 @@ void PageContainer::showPage(int row)
     if (m_currentPage)
     {
         m_pageStack->setCurrentIndex(m_currentPage->stackIndex);
+        // Sans navigation, les listes de la page s animent deja elles-memes.
+        if (!m_pageList->isHidden() && isVisible())
+        {
+            Motion::fadeIn(m_pageStack->currentWidget());
+        }
         m_header->setText(m_currentPage->displayName());
         m_iconHeader->setIcon(m_currentPage->icon());
         m_currentPage->opened();

@@ -1,111 +1,82 @@
-/* AnyMC — carte de lancement (page Accueil, spec 5.1).
- * Fond surface-1 (#171b1d) pour se detacher du fond de page (#1b2023).
- * Rayon carte principale = 12 px (echelle spec 2).
- */
-#playCard {
-    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0.6,
-        stop:0 #163524, stop:0.45 #151e1a, stop:1 #171b1d);
-    border: 1px solid #22352b;
-    border-radius: 16px;
-}
-
-#playCardIcon {
-    background-color: rgba(0, 0, 0, 70);
-    border-radius: 14px;
+/* AnyMC — dock de lancement (le verre est peint par GlassPanel). */
+#playCardIcon,
+#playCardTitle,
+#playCardMeta {
+    background: transparent;
 }
 
 #playCardTitle {
-    color: #f3f6f5;
-    font-size: 20pt;
-    font-weight: 700;
-    background: transparent;
-}
-
-#playCardSubtitle {
-    color: #b9c2bf;
-    font-size: 9.5pt;
-    background: transparent;
-}
-
-/* Badges pastille (version MC, loader, type) — spec 5.1. */
-#playBadge {
-    background-color: rgba(255, 255, 255, 14);
-    border: 1px solid rgba(255, 255, 255, 20);
-    color: #dbe3e0;
-    font-size: 8.5pt;
-    font-weight: 600;
-    padding: 3px 9px;
-    border-radius: 6px;
-}
-
-#playLastLaunch {
-    color: #82908c;
-    font-size: 9pt;
-    background: transparent;
-}
-
-/* Jouer : action primaire large, l element le plus visible du formulaire. */
-#playCardPlay {
-    background-color: #1bd96a;
-    border: 1px solid #1bd96a;
-    color: #06150c;
-    font-weight: 700;
+    color: #f6f1e7;
     font-size: 11pt;
-    padding: 10px 28px;
-    border-radius: 10px;
+    font-weight: 600;
+}
+
+#playCardMeta {
+    color: #e6dfd2;
+    font-size: 9pt;
+}
+
+#playCardMeta[running="true"] {
+    color: #f0d58e;
+    font-weight: 600;
+}
+
+/* Jouer : l element le plus visible de la page. */
+#playCardPlay {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ecca7c, stop:1 #d2a94c);
+    border: 1px solid #ecca7c;
+    border-radius: 21px;
+    color: #1c1507;
+    font-size: 11pt;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 0 22px;
 }
 
 #playCardPlay:hover {
-    background-color: #24e87b;
-    border-color: #24e87b;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f3d892, stop:1 #dcb75f);
 }
 
 #playCardPlay:pressed {
-    background-color: #17b85b;
+    background-color: #c29f4a;
 }
 
-/* Partie en cours : l action devient secondaire, la carte porte la lumiere. */
+#playCardPlay:focus {
+    border-color: #fff6df;
+}
+
+/* Partie en cours : l action devient secondaire, le dock porte la lumiere. */
 #playCardPlay[running="true"] {
-    background-color: rgba(6, 21, 12, 120);
-    border-color: #1bd96a;
-    color: #f3f6f5;
+    background-color: rgba(20, 15, 8, 150);
+    border-color: #dcb75f;
+    color: #f6f1e7;
 }
 
 #playCardPlay[running="true"]:hover {
-    background-color: #17422a;
+    background-color: rgba(69, 55, 30, 200);
 }
 
-#playLastLaunch[running="true"] {
-    color: #1bd96a;
-    font-weight: 600;
-}
-
-#playCardPlay:disabled {
-    background-color: #20262a;
-    border-color: #2c3437;
-    color: #5d6866;
-}
-
-/* Actions secondaires : Dossier, Modifier (ghost). */
-#playCardFolder,
 #playCardEdit {
-    background-color: rgba(255, 255, 255, 10);
-    border: 1px solid rgba(255, 255, 255, 26);
-    color: #dbe3e0;
-    font-size: 10pt;
-    padding: 10px 16px;
-    border-radius: 10px;
+    background-color: rgba(255, 240, 210, 26);
+    border: 1px solid rgba(255, 240, 210, 40);
+    border-radius: 21px;
+    color: #f6f1e7;
+    font-size: 10.5pt;
+    min-height: 40px;
+    padding: 0 18px;
 }
 
-#playCardFolder:hover,
 #playCardEdit:hover {
-    background-color: #2c3437;
-    border-color: #4a5659;
-    color: #f3f6f5;
+    background-color: rgba(255, 240, 210, 50);
 }
 
-#playCardFolder:disabled,
+#playCardEdit:focus {
+    border-color: #f0d58e;
+}
+
+#playCardPlay:disabled,
 #playCardEdit:disabled {
-    border-color: #23292c;
-    color: #5d6866;
+    background-color: rgba(20, 15, 8, 90);
+    border-color: rgba(255, 240, 210, 20);
+    color: #a1978a;
 }

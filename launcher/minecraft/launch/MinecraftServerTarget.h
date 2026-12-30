@@ -23,8 +23,14 @@ struct MinecraftServerTarget
 {
     QString address;
     quint16 port;
+    /*! Dossier d'un monde solo a ouvrir ; l'adresse est alors vide. */
+    QString world = {};
 
     static MinecraftServerTarget parse(const QString& fullAddress);
+    static MinecraftServerTarget forWorld(const QString& folder)
+    {
+        return { QString(), 0, folder };
+    }
 };
 
 typedef std::shared_ptr<MinecraftServerTarget> MinecraftServerTargetPtr;

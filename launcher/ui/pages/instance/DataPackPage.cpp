@@ -30,8 +30,8 @@ DataPackPage::DataPackPage(MinecraftInstance* instance,
 {
     ui->actionViewConfigs->setVisible(false);
 
-    setupDownloadAction(tr("Download Data Packs"),
-                        tr("Download data packs from online mod platforms"));
+    setupDownloadAction(
+        tr("Télécharger depuis Modrinth ou une autre source"));
     connect(ui->actionDownloadItem, &QAction::triggered, this,
             &DataPackPage::installDataPacks);
 }

@@ -283,6 +283,38 @@ The API URL is the versioned API root, for example https://example.org/_labrinth
         </widget>
        </item>
        <item>
+        <widget class="QGroupBox" name="groupBox_discord">
+         <property name="title">
+          <string>Statut Discord</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_discord">
+          <item>
+           <widget class="QLineEdit" name="discordApplicationId">
+            <property name="placeholderText">
+             <string>(désactivé)</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="label_discord">
+            <property name="text">
+             <string>Pour montrer à quoi tu joues : crée une application « Minecraft » sur &lt;a href="https://discord.com/developers/applications"&gt;le site de Discord&lt;/a&gt;, puis colle ici son identifiant (Application ID). Le nom de l'instance sera visible par tes amis.</string>
+            </property>
+            <property name="textFormat">
+             <enum>Qt::RichText</enum>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="openExternalLinks">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="groupBox_flame">
          <property name="enabled">
           <bool>true</bool>

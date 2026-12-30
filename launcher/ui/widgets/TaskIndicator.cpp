@@ -13,7 +13,7 @@
 #include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QPushButton>
+#include <QToolButton>
 #include <QScrollArea>
 #include <QVBoxLayout>
 #include <QScreen>
@@ -23,7 +23,7 @@
 namespace
 {
 constexpr int kPopoverWidth = 360;
-constexpr int kGapBelowButton = 8;
+constexpr int kGapBesideButton = 18;
 // Pastille pulsante du compteur : boucle 1 s (spec 6).
 constexpr int kBadgePulseMs = 1000;
 }  // namespace
@@ -36,17 +36,18 @@ TaskIndicator::TaskIndicator(TaskFeedbackModel* model, QWidget* parent)
 
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(4);
 
-    auto* row = new QHBoxLayout();
-    row->setSpacing(6);
-
-    m_button = new QPushButton(tr("Tâches"), this);
+    m_button = new QToolButton(this);
+    m_button->setText(tr("Tâches"));
+    m_button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    m_button->setIconSize(QSize(22, 22));
+    m_button->setFocusPolicy(Qt::TabFocus);
+    m_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_button->setObjectName(QStringLiteral("anymcSidebarTasks"));
     m_button->setIcon(APPLICATION->getThemedIcon(QStringLiteral("bolt")));
     m_button->setCheckable(true);
     m_button->setCursor(Qt::PointingHandCursor);
-    connect(m_button, &QPushButton::toggled, this, [this](bool open) {
+    connect(m_button, &QToolButton::toggled, this, [this](bool open) {
         if (open) {
             if (!m_popover) {
                 buildPopover();
@@ -59,14 +60,13 @@ TaskIndicator::TaskIndicator(TaskFeedbackModel* model, QWidget* parent)
             m_popover->hide();
         }
     });
-    row->addWidget(m_button, 1);
+    root->addWidget(m_button);
 
     m_count = new QLabel(this);
     m_count->setObjectName(QStringLiteral("badge"));
     m_count->setProperty("variant", QStringLiteral("info"));
     m_count->setAlignment(Qt::AlignCenter);
     m_count->hide();
-    row->addWidget(m_count, 0, Qt::AlignVCenter);
 
     // Pastille pulsante (spec 6, boucle 1 s) : opacite 0.55 -> 1.0 -> 0.55.
     // Creee une seule fois ; sous reduced-motion elle n est jamais attachee.
@@ -85,8 +85,6 @@ TaskIndicator::TaskIndicator(TaskFeedbackModel* model, QWidget* parent)
                     m_badgeEffect->setOpacity(value.toReal());
                 });
     }
-
-    root->addLayout(row);
 
     if (m_model) {
         connect(m_model, &TaskFeedbackModel::changed, this, &TaskIndicator::refresh);
@@ -152,18 +150,13 @@ void TaskIndicator::positionPopover()
     if (!m_popover) {
         return;
     }
-    const QPoint anchor = m_button->mapToGlobal(QPoint(0, m_button->height() + kGapBelowButton));
     m_popover->adjustSize();
-    QPoint target = anchor;
+    // A droite du rail, sans sortir de l ecran.
+    QPoint target = m_button->mapToGlobal(QPoint(m_button->width() + kGapBesideButton, 0));
     if (auto* screen = m_popover->screen()) {
         const QRect available = screen->availableGeometry();
         target.setX(qMin(target.x(), available.right() - m_popover->width() - 8));
-        // Pas la place dessous (bouton de la barre d etat) : on ouvre
-        // au-dessus, sans recouvrir le bouton.
-        if (target.y() + m_popover->height() + 8 > available.bottom()) {
-            target.setY(m_button->mapToGlobal(QPoint(0, 0)).y() - m_popover->height() - kGapBelowButton);
-        }
-        target.setY(qMax(target.y(), available.top() + 8));
+        target.setY(qBound(available.top() + 8, target.y(), available.bottom() - m_popover->height() - 8));
     }
     m_popover->move(target);
 }
@@ -185,14 +178,9 @@ void TaskIndicator::refresh()
     m_count->setVisible(running > 0);
     if (running > 0) {
         AnyMCStyle::setBadge(m_count, AnyMCStyle::BadgeVariant::Info, QString::number(running));
-        // Le label est cree cache : le layout lui donne alors une taille de
-        // repli (7 px) et ne se rejoue pas au moment du show. Sans cela le
-        // badge arrive a l ecran sans son chiffre (boite vide).
         m_count->adjustSize();
-        if (auto* l = layout()) {
-            l->invalidate();
-            l->activate();
-        }
+        // En surimpression, au coin de l icone.
+        m_count->move(width() - m_count->width() - 4, 2);
     }
     // Bug de rendu constate et corrige : un QLabel cree cache puis montre
     // apres la premiere peinture de la fenetre peint son back buffer sans que

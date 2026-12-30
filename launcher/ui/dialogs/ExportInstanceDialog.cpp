@@ -37,6 +37,10 @@
 #include "ui_ExportInstanceDialog.h"
 #include <BaseInstance.h>
 #include <MMCZip.h>
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
+#include "modplatform/modrinth/ModrinthFiles.h"
+#include "modplatform/modrinth/Mrpack.h"
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QFileSystemModel>
@@ -432,13 +436,24 @@ bool ExportInstanceDialog::doExport()
 {
     auto name = FS::RemoveInvalidFilenameChars(m_instance->name());
 
-    const QString output = QFileDialog::getSaveFileName(
+    const QString zip = tr("Archive AnyMC (*.zip)");
+    const QString mrpack = tr("Modpack Modrinth (*.mrpack)");
+    const bool minecraft =
+        dynamic_cast<MinecraftInstance*>(m_instance.get()) != nullptr;
+    QString filter = zip;
+    QString output = QFileDialog::getSaveFileName(
         this, tr("Export %1").arg(m_instance->name()),
-        FS::PathCombine(QDir::homePath(), name + ".zip"), "Zip (*.zip)",
-        nullptr, QFileDialog::DontConfirmOverwrite);
+        FS::PathCombine(QDir::homePath(), name + ".zip"),
+        minecraft ? zip + ";;" + mrpack : zip, &filter, QFileDialog::DontConfirmOverwrite);
     if (output.isEmpty())
     {
         return false;
+    }
+    if (filter == mrpack && !output.endsWith(".mrpack", Qt::CaseInsensitive))
+    {
+        output.remove(QRegularExpression(
+            "\\.zip$", QRegularExpression::CaseInsensitiveOption));
+        output += ".mrpack";
     }
     if (QFile::exists(output))
     {
@@ -472,6 +487,11 @@ bool ExportInstanceDialog::doExport()
             files.append(file);
         }
     }
+    if (minecraft && output.endsWith(".mrpack", Qt::CaseInsensitive))
+    {
+        exportMrpack(output, files);
+        return false;
+    }
     if (!MMCZip::compressDirFiles(output, m_instance->instanceRoot(), files))
     {
         QMessageBox::warning(this, tr("Error"),
@@ -479,6 +499,106 @@ bool ExportInstanceDialog::doExport()
         return false;
     }
     return true;
+}
+
+void ExportInstanceDialog::exportMrpack(const QString& output,
+                                        const QFileInfoList& files)
+{
+    // Un modpack se partage : rien de personnel, rien que le jeu refait seul.
+    static const QStringList kept_private{
+        "saves",       "screenshots",         "logs",
+        "crash-reports", "backups",           "downloads",
+        "server-resource-packs", "skinsrestorer", "icon.png",
+        "usercache.json", "usernamecache.json", "command_history.txt",
+        "servers.dat", "servers.dat_old",     "realms_persistence.json"
+    };
+    static const QStringList downloadable{ "mods", "resourcepacks",
+                                           "shaderpacks" };
+    const QDir root(m_instance->gameRoot());
+    QFileInfoList shared;
+    QStringList known;
+    for (const auto& file : files)
+    {
+        const QString path = root.relativeFilePath(file.absoluteFilePath());
+        const QString top = path.section('/', 0, 0);
+        if (top == ".." || top.startsWith('.') || kept_private.contains(top) ||
+            path.startsWith("mods/.index/"))
+        {
+            continue;
+        }
+        shared.append(file);
+        if (downloadable.contains(top) && path.count('/') == 1)
+        {
+            known.append(file.absoluteFilePath());
+        }
+    }
+    setEnabled(false);
+    setWindowTitle(tr("Préparation du modpack..."));
+    ModrinthFiles::lookup(known, this, [=](bool ok, const auto& matches) {
+        setEnabled(true);
+        setWindowTitle(tr("Exporter l'instance"));
+        if (!ok)
+        {
+            QMessageBox::warning(this, tr("Modrinth ne répond pas"),
+                                 tr("Vérifie ta connexion internet, puis "
+                                    "réessaie."));
+            return;
+        }
+        QJsonArray entries;
+        QFileInfoList overrides;
+        for (const auto& file : shared)
+        {
+            const auto match = matches.value(file.absoluteFilePath());
+            QString path = root.relativeFilePath(file.absoluteFilePath());
+            const bool disabled = path.endsWith(".disabled");
+            auto entry = Mrpack::fileEntry(match.version, QString(),
+                                           match.sha1, disabled);
+            if (match.sha1.isEmpty() || entry.isEmpty())
+            {
+                overrides.append(file);
+                continue;
+            }
+            if (disabled)
+            {
+                path.chop(int(qstrlen(".disabled")));
+            }
+            entry["path"] = path;
+            entries.append(entry);
+        }
+        auto profile = static_cast<MinecraftInstance*>(m_instance.get())
+                           ->getPackProfile();
+        static const QHash<QString, QString> components{
+            { "net.minecraft", "minecraft" },
+            { "net.fabricmc.fabric-loader", "fabric-loader" },
+            { "org.quiltmc.quilt-loader", "quilt-loader" },
+            { "net.minecraftforge", "forge" },
+            { "net.neoforged.neoforge", "neoforge" }
+        };
+        QJsonObject dependencies;
+        for (auto it = components.cbegin(); it != components.cend(); ++it)
+        {
+            const QString version = profile->getComponentVersion(it.key());
+            if (!version.isEmpty())
+            {
+                dependencies.insert(it.value(), version);
+            }
+        }
+        if (!Mrpack::write(output, m_instance->name(), dependencies, entries,
+                           root.absolutePath(), overrides))
+        {
+            QMessageBox::warning(this, tr("Error"),
+                                 tr("Unable to export instance"));
+            return;
+        }
+        QMessageBox::information(
+            this, tr("Modpack exporté"),
+            tr("%1 fichiers seront téléchargés depuis Modrinth, %2 sont "
+               "inclus. Tes mondes, captures, serveurs et journaux n'y sont "
+               "pas.")
+                .arg(entries.size())
+                .arg(overrides.size()));
+        QDialog::done(QDialog::Accepted);
+    });
 }
 
 void ExportInstanceDialog::done(int result)

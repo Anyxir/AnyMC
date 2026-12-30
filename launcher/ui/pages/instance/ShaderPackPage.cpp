@@ -30,10 +30,11 @@ ShaderPackPage::ShaderPackPage(MinecraftInstance* instance,
 {
     ui->actionViewConfigs->setVisible(false);
 
-    setupDownloadAction(tr("Download Shader Packs"),
-                        tr("Download shader packs from online mod platforms"));
+    setupDownloadAction(
+        tr("Télécharger depuis Modrinth ou une autre source"), ModAPI::ShaderPack);
     connect(ui->actionDownloadItem, &QAction::triggered, this,
             &ShaderPackPage::installShaderPacks);
+    setupPackUpdates({ "iris", "optifine", "canvas", "vanilla" });
 }
 
 void ShaderPackPage::installShaderPacks()
@@ -53,7 +54,5 @@ void ShaderPackPage::installShaderPacks()
         runTasks(mdownload.getTasks());
     }
 }
-
-// TODO: update
 
 #include "moc_ShaderPackPage.cpp"

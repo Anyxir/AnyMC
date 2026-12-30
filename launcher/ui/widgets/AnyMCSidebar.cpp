@@ -1,12 +1,11 @@
 #include "AnyMCSidebar.h"
 
-#include <QAbstractButton>
+#include <QEvent>
 #include <QFile>
-#include <QHBoxLayout>
 #include <QLabel>
+#include <QPainter>
 #include <QPropertyAnimation>
-#include <QPushButton>
-#include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include "Application.h"
@@ -15,12 +14,35 @@
 #include "ui/themes/AnyMCStyle.h"
 #include "ui/widgets/TaskIndicator.h"
 
-AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
+namespace
+{
+constexpr int kRailWidth = 76;
+constexpr int kEntryWidth = 64;
+constexpr int kEntryHeight = 56;
+constexpr int kIconSize = 22;
+
+/*! Icone claire au repos, doree quand le bouton est coche. */
+QIcon railIcon(const QString& name)
+{
+    const QIcon source = APPLICATION->getThemedIcon(name);
+    // Dessinee au double : nette aussi sur un ecran agrandi.
+    const QPixmap rest = source.pixmap(QSize(kIconSize, kIconSize) * 2, 1.0);
+    QPixmap active = rest;
+    QPainter painter(&active);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(active.rect(), QColor(0xf0, 0xd5, 0x8e));
+    painter.end();
+    QIcon icon;
+    icon.addPixmap(rest, QIcon::Normal, QIcon::Off);
+    icon.addPixmap(active, QIcon::Normal, QIcon::On);
+    return icon;
+}
+}  // namespace
+
+AnyMCSidebar::AnyMCSidebar(QWidget* parent) : GlassPanel(26, parent)
 {
     setObjectName(QStringLiteral("anymcSidebar"));
-    setFixedWidth(236);
-    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-    setAttribute(Qt::WA_StyledBackground, true);
+    setFixedWidth(kRailWidth + 2 * kShadow);
 
     // The sidebar owns its stylesheet so the rules always reach the widget,
     // whatever the application-wide sheet does.
@@ -34,107 +56,80 @@ AnyMCSidebar::AnyMCSidebar(QWidget* parent) : QWidget(parent)
         qWarning() << "AnyMC: feuille de style de la sidebar introuvable.";
     }
 
-    auto layout = new QVBoxLayout(this);
-    layout->setContentsMargins(12, 20, 12, 12);
-    layout->setSpacing(8);
+    m_layout = new QVBoxLayout(this);
+    m_layout->setContentsMargins(kShadow, kShadow + 14, kShadow, kShadow + 14);
+    m_layout->setSpacing(4);
 
-    m_logo = new QLabel(this);
-    m_logo->setObjectName(QStringLiteral("anymcSidebarLogo"));
-    m_logo->setAlignment(Qt::AlignCenter);
-    m_logo->setFixedSize(36, 36);
-    auto pixmap = APPLICATION->getThemedIcon("logo").pixmap(QSize(36, 36), devicePixelRatioF());
-    if (!pixmap.isNull())
-        m_logo->setPixmap(pixmap);
-    // Marque compacte sur une ligne : la navigation commence en haut.
-    auto brand = new QHBoxLayout();
-    brand->setContentsMargins(6, 0, 0, 12);
-    brand->setSpacing(10);
-    brand->addWidget(m_logo);
+    auto* logo = new QLabel(this);
+    logo->setObjectName(QStringLiteral("anymcSidebarLogo"));
+    logo->setFixedSize(40, 40);
+    logo->setToolTip(BuildConfig.LAUNCHER_DISPLAYNAME + QLatin1Char(' ') +
+                     BuildConfig.printableVersionString());
+    logo->setPixmap(QIcon(":/icons/anymc/scalable/logo-or.svg").pixmap(
+        QSize(40, 40), devicePixelRatioF()));
+    m_layout->addWidget(logo, 0, Qt::AlignHCenter);
+    m_layout->addSpacing(10);
 
-    auto title = new QLabel(BuildConfig.LAUNCHER_DISPLAYNAME, this);
-    title->setObjectName(QStringLiteral("anymcSidebarTitle"));
-    title->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    brand->addWidget(title, 1);
-    layout->addLayout(brand);
-
-    // Les entrees sont de vrais boutons empiles : aucune ne peut etre masquee.
-    m_entries = new QVBoxLayout();
-    m_entries->setContentsMargins(0, 0, 0, 0);
-    m_entries->setSpacing(4);
-    layout->addLayout(m_entries);
-    layout->addStretch(1);
-
-    // Pastille de selection glissante (spec 4.1 : etat actif anime). Elle
-    // est placee derriere les boutons : seul son bord gauche depasse.
-    // WA_StyledBackground obligatoire : sans lui, QWidget simple ignore le
-    // fond decrit par la feuille (meme piege que la sidebar).
+    // La pastille glisse derriere les boutons, qui sont transparents.
     m_indicator = new QWidget(this);
     m_indicator->setObjectName(QStringLiteral("anymcSidebarIndicator"));
     m_indicator->setAttribute(Qt::WA_StyledBackground, true);
     m_indicator->lower();
 
-    addEntry(Home, "Accueil", "accueil");
-    addEntry(Instances, "Instances", "instances");
-    addEntry(Discover, "Découvrir", "decouvrir");
-    addEntry(Accounts, "Comptes", "comptes");
-    addEntry(Settings, "Paramètres", "parametres");
-
-    m_version = new QLabel(BuildConfig.printableVersionString(), this);
-    m_version->setObjectName(QStringLiteral("anymcSidebarVersion"));
-    m_version->setAlignment(Qt::AlignCenter);
-    layout->addWidget(m_version);
-
-    // La pastille suit la geometrie reelle des boutons (voir eventFilter) :
-    // de simples temporisations la laissaient au mauvais endroit quand le
-    // layout bougeait apres coup.
+    addEntry(Home, tr("Jouer"), "play");
+    addEntry(Discover, tr("Découvrir"), "decouvrir");
+    addEntry(Skins, tr("Skins"), "skins");
+    m_layout->addStretch(1);
+    addEntry(Settings, tr("Réglages"), "parametres");
 }
 
 void AnyMCSidebar::setTaskModel(TaskFeedbackModel* model)
 {
-    // Bouton hors navigation (aucune section) : il ouvre un popover, la
-    // page Telechargements n existe plus (Jalon 2).
     auto* indicator = new TaskIndicator(model, this);
-    auto* mainLayout = qobject_cast<QVBoxLayout*>(layout());
-    if (mainLayout)
-    {
-        // Juste au dessus de la version, en pied de sidebar.
-        mainLayout->insertWidget(mainLayout->indexOf(m_version), indicator);
-        // Spec 4.2 : visible uniquement si une tache est active (la barre
-        // d etat porte deja l acces permanent).
-        auto sync = [model, indicator]() {
-            bool running = false;
-            for (int i = 0; i < model->count() && !running; ++i)
-            {
-                running = model->entryAt(i).state == TaskFeedbackModel::State::Running;
-            }
-            indicator->setVisible(running);
-        };
-        connect(model, &TaskFeedbackModel::changed, indicator, sync);
-        sync();
-    }
+    indicator->setFixedSize(kEntryWidth, kEntryHeight);
+    // Juste au-dessus des reglages, visible quand une tache tourne.
+    m_layout->insertWidget(m_layout->indexOf(m_buttons.last()), indicator, 0,
+                           Qt::AlignHCenter);
+    auto sync = [model, indicator]() {
+        bool running = false;
+        for (int i = 0; i < model->count() && !running; ++i)
+        {
+            running =
+                model->entryAt(i).state == TaskFeedbackModel::State::Running;
+        }
+        indicator->setVisible(running);
+    };
+    connect(model, &TaskFeedbackModel::changed, indicator, sync);
+    sync();
 }
 
-void AnyMCSidebar::addEntry(Section section, const char* text, const QString& iconName)
+void AnyMCSidebar::setAccountButton(QWidget* button)
 {
-    auto button = new QPushButton(tr(text), this);
+    m_layout->addSpacing(6);
+    m_layout->addWidget(button, 0, Qt::AlignHCenter);
+}
+
+void AnyMCSidebar::addEntry(Section section, const QString& text,
+                            const QString& iconName)
+{
+    auto* button = new QToolButton(this);
     button->setObjectName(QStringLiteral("anymcSidebarEntry"));
+    button->setText(text);
+    button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
     button->setCheckable(true);
-    button->setAutoExclusive(false);
-    button->setIcon(APPLICATION->getThemedIcon(iconName));
-    button->setIconSize(QSize(20, 20));
+    button->setFocusPolicy(Qt::TabFocus);
+    button->setIcon(railIcon(iconName));
+    button->setIconSize(QSize(kIconSize, kIconSize));
+    button->setFixedSize(kEntryWidth, kEntryHeight);
     button->installEventFilter(this);
     button->setCursor(Qt::PointingHandCursor);
     button->setProperty("section", int(section));
-    connect(button, &QPushButton::clicked, this, [this, section]() {
+    connect(button, &QToolButton::clicked, this, [this, section]() {
         setCurrentSection(section);
         emit sectionSelected(section);
     });
-    m_entries->addWidget(button);
+    m_layout->addWidget(button, 0, Qt::AlignHCenter);
     m_buttons.append(button);
-    if (section == Home)
-    {
-        button->setChecked(true);
-    }
 }
 
 bool AnyMCSidebar::eventFilter(QObject* watched, QEvent* event)
@@ -144,7 +139,7 @@ bool AnyMCSidebar::eventFilter(QObject* watched, QEvent* event)
     {
         updateIndicator(false);
     }
-    return QWidget::eventFilter(watched, event);
+    return GlassPanel::eventFilter(watched, event);
 }
 
 void AnyMCSidebar::setCurrentSection(Section section)
@@ -168,51 +163,27 @@ void AnyMCSidebar::updateIndicator(bool animate)
             break;
         }
     }
-    // Pas de bouton actif, ou layout pas encore tourne (geometrie vide) :
-    // on ne peint rien plutot qu une pastille de taille invalide.
-    if (!active || active->height() <= 0)
+    if (!active)
     {
         m_indicator->hide();
         return;
     }
 
-    // Pastille fine sur le bord gauche de la rangee active : le texte du
-    // bouton reste entierement lisible. Coordonnees dans la sidebar via
-    // mapTo (le bouton vit dans m_entries, pas en enfant direct).
-    const QPoint topLeft = active->mapTo(this, QPoint(0, 0));
-    const QRect target(topLeft.x() - 8, topLeft.y() + 8, 3, active->height() - 16);
-    if (target.height() <= 0)
+    const QRect target = active->geometry();
+    if (m_indicator->isVisible() && animate &&
+        m_indicator->geometry() != target && AnyMCStyle::animationsEnabled())
     {
-        m_indicator->hide();
-        return;
-    }
-
-    if (!m_indicator->isVisible())
-    {
-        m_indicator->setGeometry(target);
-        m_indicator->show();
-        m_indicator->raise();
-        return;
-    }
-
-    const QRect from = m_indicator->geometry();
-    if (from == target)
-    {
-        return;
-    }
-    // Etat actif anime (spec 2.7 : 180 ms outCubic) ; reduced-motion =
-    // deplacement immediat.
-    if (animate && AnyMCStyle::animationsEnabled())
-    {
-        auto* animation = new QPropertyAnimation(m_indicator, "geometry", m_indicator);
+        // Etat actif anime (spec 2.7 : 180 ms outCubic).
+        auto* animation =
+            new QPropertyAnimation(m_indicator, "geometry", m_indicator);
         animation->setDuration(180);
-        animation->setStartValue(from);
         animation->setEndValue(target);
         animation->setEasingCurve(QEasingCurve::OutCubic);
         animation->start(QPropertyAnimation::DeleteWhenStopped);
+        return;
     }
-    else
-    {
-        m_indicator->setGeometry(target);
-    }
+    m_indicator->setGeometry(target);
+    m_indicator->show();
 }
+
+#include "moc_AnyMCSidebar.cpp"

@@ -34,6 +34,7 @@
  */
 
 #include "InstanceDelegate.h"
+#include "ui/Motion.h"
 #include <QPainter>
 #include <QTextOption>
 #include <QApplication>
@@ -93,94 +94,38 @@ namespace
 // --- Tokens AnyMC (spec 2 et 5.2) ------------------------------------------
 // Le QSS ne porte pas la geometrie des items dessines a la main : ces
 // constantes sont leur unique source (aucune valeur en dur ailleurs).
-constexpr int kGridCardWidth = 200;       // largeur mini, etiree par la vue
-constexpr int kGridCardHeight = 212;
-constexpr int kGridIconSize = 72;         // icone 72 px, sans etirement
-constexpr int kGridPadding = 12;
-constexpr int kGridNameLines = 2;         // nom elide sur deux lignes
+constexpr int kGridCardWidth = 248;       // largeur mini, etiree par la vue
+constexpr int kGridCardHeight = 88;
+constexpr int kGridIconSize = 56;
+constexpr int kGridPadding = 16;
+constexpr int kGridGap = 14;              // icone / texte
 constexpr int kListRowHeight = 56;        // ligne 56 px
 constexpr int kListIconSize = 32;
 constexpr int kListPadding = 12;
 constexpr int kBadgeHeight = 20;
 constexpr int kBadgePaddingX = 7;
 constexpr int kBadgeGap = 6;
-constexpr int kPlayHeight = 32;
+constexpr int kPlaySize = 38;             // bouton rond « Jouer »
 constexpr int kMenuButtonSize = 28;
 constexpr int kMenuIconSize = 16;
 constexpr int kLaunchWidth = 140;         // colonne « dernier lancement »
 constexpr int kStatusIconSize = 24;
 constexpr int kStatusIconGap = 1;
-constexpr qreal kCardRadius = 14.0;       // « radius-xl »
+constexpr qreal kCardRadius = 20.0;
 constexpr qreal kListRadius = 10.0;       // « radius-md »
 constexpr qreal kChipRadius = 6.0;        // « radius-sm »
-constexpr qreal kSelectionAlpha = 0.12f;  // voile accent sur la carte
+constexpr qreal kSelectionAlpha = 0.16f;  // voile accent sur la carte
 // Bordure au survol : accent a 45 % tient lieu d'accent-subtle.
 constexpr qreal kHoverBorderAlpha = 0.65f;
-constexpr qreal kRestFillAlpha = 1.0f;
+constexpr qreal kRestFillAlpha = 0.92f;
 constexpr qreal kRestBorderAlpha = 0.85f;
 
-/*! Coupe le texte en au plus `maxLines` lignes ; la derniere est elidee
- *  s'il reste du texte a afficher. */
-QStringList wrapElided(const QFontMetrics& fm, const QString& text, int width,
-                       int maxLines)
-{
-    QStringList lines;
-    QString current;
-    const QStringList words =
-        text.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    auto fit = [&fm, width](const QString& line) {
-        return fm.horizontalAdvance(line) > width
-                   ? fm.elidedText(line, Qt::ElideRight, width)
-                   : line;
-    };
-    for (const QString& word : words)
-    {
-        const QString candidate = current.isEmpty()
-                                      ? word
-                                      : current + QLatin1Char(' ') + word;
-        if (fm.horizontalAdvance(candidate) <= width)
-        {
-            current = candidate;
-            continue;
-        }
-        if (!current.isEmpty())
-        {
-            lines << fit(current);
-        }
-        current = word;
-        if (lines.size() >= maxLines)
-        {
-            // Derniere ligne visible : on y greffe le mot restant, elide.
-            if (!lines.isEmpty())
-            {
-                lines.last() =
-                    fm.elidedText(lines.last() + QLatin1Char(' ') + word,
-                                  Qt::ElideRight, width);
-            }
-            current.clear();
-            break;
-        }
-    }
-    if (!current.isEmpty() && lines.size() < maxLines)
-    {
-        lines << fit(current);
-    }
-    return lines;
-}
-
-/*! Fond de carte/ligne : repos, survol (bordure accent) et selection
- *  (bordure accent + fond accent-soft 30 %). En mode liste, le repos est
- *  transparent : la ligne n'a pas de carte. `hover` = niveau de survol
- *  anime 0..1 (spec 6). */
 void drawItemBackground(QPainter* painter, const QStyleOptionViewItem& option,
                         const QRect& rect, InstanceViewMode mode, qreal hover)
 {
     const bool selected = option.state & QStyle::State_Selected;
-    const bool grid = mode == InstanceViewMode::Grid;
-    if (!selected && hover <= 0.0 && !grid)
-    {
-        return;
-    }
+    const qreal radius =
+        mode == InstanceViewMode::Grid ? kCardRadius : kListRadius;
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
@@ -194,12 +139,9 @@ void drawItemBackground(QPainter* painter, const QStyleOptionViewItem& option,
     {
         // Le voile accent se pose sur le fond de carte normal : la carte
         // choisie garde le meme relief que les autres.
-        if (grid)
-        {
-            painter->setPen(Qt::NoPen);
-            painter->setBrush(option.palette.color(QPalette::Base));
-            painter->drawRoundedRect(card, kCardRadius, kCardRadius);
-        }
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(option.palette.color(QPalette::Base));
+        painter->drawRoundedRect(card, radius, radius);
         QColor fill = accent;
         fill.setAlphaF(kSelectionAlpha);
         brush = fill;
@@ -220,11 +162,8 @@ void drawItemBackground(QPainter* painter, const QStyleOptionViewItem& option,
                         (accent.blueF() - restBorder.blueF()) * hover);
         border.setAlphaF(kRestBorderAlpha +
                          (kHoverBorderAlpha - kRestBorderAlpha) * hover);
-        if (grid)
-        {
-            fill.setAlphaF(kRestFillAlpha);
-            brush = fill;
-        }
+        fill.setAlphaF(kRestFillAlpha);
+        brush = fill;
         pen = QPen(border, 1.0 + 0.5 * hover);
     }
     else
@@ -239,8 +178,7 @@ void drawItemBackground(QPainter* painter, const QStyleOptionViewItem& option,
 
     painter->setBrush(brush);
     painter->setPen(pen);
-    painter->drawRoundedRect(card, grid ? kCardRadius : kListRadius,
-                             grid ? kCardRadius : kListRadius);
+    painter->drawRoundedRect(card, radius, radius);
     painter->restore();
 }
 
@@ -419,6 +357,10 @@ void ListViewDelegate::paint(QPainter* painter,
     QStyleOptionViewItem opt = option;
     initStyleOption(&opt, index);
     painter->save();
+    if (auto* motion = ListMotion::of(option))
+    {
+        motion->enter(painter, opt.rect);
+    }
     painter->setClipRect(opt.rect, Qt::IntersectClip);
 
     opt.features |= QStyleOptionViewItem::WrapText;
@@ -474,107 +416,74 @@ void ListViewDelegate::paintGridCard(QPainter* painter,
 
     BaseInstance* instance = instanceAt(index);
 
-    // Icone 72 px cadre en haut, centree horizontalement (sans etirement).
-    const QRect iconBox(rect.left(), rect.top() + kGridPadding + 6,
-                        rect.width(), kGridIconSize);
+    const QRect iconBox(rect.left() + kGridPadding,
+                        rect.top() + (rect.height() - kGridIconSize) / 2,
+                        kGridIconSize, kGridIconSize);
     drawFittedIcon(painter, opt, iconBox, mode, state);
-    int y = iconBox.bottom() + 1 + 10;
 
-    // Nom : deux lignes maximum, ellipsis sur la derniere.
+    const QStringList keys = instance ? statusIconKeys(instance) : QStringList();
+    const int statusWidth = keys.size() * (kStatusIconSize + kStatusIconGap);
+    const int textLeft = iconBox.right() + 1 + kGridGap;
+    const int textWidth =
+        rect.right() - kGridPadding - (statusWidth ? statusWidth + 6 : 0) -
+        textLeft;
+
     QFont nameFont = opt.font;
     nameFont.setWeight(QFont::DemiBold);
+    nameFont.setPointSizeF(opt.font.pointSizeF() * 1.12);
     const QFontMetrics nameMetrics(nameFont);
-    const int textWidth = rect.width() - kGridPadding * 2;
-    const QStringList nameLines =
-        wrapElided(nameMetrics, opt.text, textWidth, kGridNameLines);
-    painter->setFont(nameFont);
-    painter->setPen(itemTextColor(opt));
-    for (const QString& line : nameLines)
+    const QFontMetrics metaMetrics(opt.font);
+    int y = rect.top() + (rect.height() - nameMetrics.height() -
+                          metaMetrics.height() * 2) / 2;
+    const auto line = [&](const QString& text, const QFont& font,
+                          const QFontMetrics& metrics, qreal alpha) {
+        QColor color = itemTextColor(opt);
+        color.setAlphaF(alpha);
+        painter->setFont(font);
+        painter->setPen(color);
+        painter->drawText(QRect(textLeft, y, textWidth, metrics.height()),
+                          Qt::AlignLeft | Qt::AlignVCenter,
+                          metrics.elidedText(text, Qt::ElideRight, textWidth));
+        y += metrics.height();
+    };
+    line(opt.text, nameFont, nameMetrics, 1.0);
+    if (!instance)
     {
-        painter->drawText(QRect(rect.left() + kGridPadding, y, textWidth,
-                                nameMetrics.height()),
-                          Qt::AlignHCenter | Qt::AlignTop, line);
-        y += nameMetrics.height();
+        return;
     }
-    y += 6;
+    line(QStringList{InstanceMeta::versionLabel(instance),
+                     InstanceMeta::loaderDisplayName(
+                         InstanceMeta::loaderLabel(instance))}
+             .join(QStringLiteral(", ")),
+         opt.font, metaMetrics, 0.8);
+    const QString stamp = InstanceMeta::lastLaunchStamp(instance);
+    line(instance->isRunning()
+             ? QCoreApplication::translate("ListViewDelegate", "En cours")
+         : stamp.isEmpty()
+             ? QCoreApplication::translate("ListViewDelegate", "Jamais lancée")
+             : stamp,
+         opt.font, metaMetrics, 0.6);
 
-    // Badges version + loader, centres sous le nom.
-    if (instance)
+    // « Jouer » au survol (fondu 120 ms), a la place des icones d'etat.
+    const qreal hover = instance->isRunning() ? 0.0 : hoverLevel(opt, index);
+    if (statusWidth)
     {
-        QStringList badges;
-        const QString version = InstanceMeta::versionLabel(instance);
-        if (!version.isEmpty())
-        {
-            badges << version;
-        }
-        badges << InstanceMeta::loaderDisplayName(
-            InstanceMeta::loaderLabel(instance));
-
-        const QFontMetrics badgeMetrics(opt.font);
-        QList<QSize> sizes;
-        int totalWidth = 0;
-        for (const QString& badge : std::as_const(badges))
-        {
-            const QSize size = pillSize(badgeMetrics, badge);
-            sizes << size;
-            totalWidth += size.width();
-        }
-        totalWidth += kBadgeGap * qMax(0, sizes.size() - 1);
-        int x = rect.left() + (rect.width() - totalWidth) / 2;
-        for (int i = 0; i < badges.size(); ++i)
-        {
-            drawPill(painter, opt,
-                     QRect(x, y, sizes.at(i).width(), kBadgeHeight),
-                     badges.at(i), opt.font);
-            x += sizes.at(i).width() + kBadgeGap;
-        }
-        y += kBadgeHeight;
-
-        // Icones d'etat (en cours / echec / mise a jour) en haut a droite.
-        const QStringList keys = statusIconKeys(instance);
-        if (!keys.isEmpty())
-        {
-            const int width =
-                keys.size() * (kStatusIconSize + kStatusIconGap);
-            drawStatusIcons(
-                painter, opt, keys,
-                QRect(rect.right() - kGridPadding - width + kStatusIconGap,
-                      rect.top() + kGridPadding, width, kStatusIconSize),
-                mode, state);
-        }
-    }
-
-    // Action « Jouer » : affichee au survol (fondu 120 ms), jamais en
-    // cours de lancement.
-    const qreal hover = hoverLevel(opt, index);
-    // Au repos, la meme zone porte le dernier lancement : le bas de carte
-    // n'est jamais vide et rien ne bouge au survol.
-    const bool playable = instance && !instance->isRunning();
-    if (instance && (hover < 1.0 || !playable))
-    {
-        const QString stamp = InstanceMeta::lastLaunchStamp(instance);
-        const QString footer =
-            instance->isRunning()
-                ? QCoreApplication::translate("ListViewDelegate", "En cours")
-            : stamp.isEmpty()
-                ? QCoreApplication::translate("ListViewDelegate",
-                                              "Jamais lancée")
-                : stamp;
-        QColor muted = opt.palette.color(QPalette::Normal, QPalette::Text);
-        muted.setAlphaF(0.5f * (playable ? 1.0 - hover : 1.0));
-        painter->setFont(opt.font);
-        painter->setPen(muted);
-        painter->drawText(playRect(opt), Qt::AlignCenter, footer);
+        painter->save();
+        painter->setOpacity(painter->opacity() * (1.0 - hover));
+        drawStatusIcons(painter, opt, keys,
+                        QRect(rect.right() - kGridPadding - statusWidth +
+                                  kStatusIconGap,
+                              rect.top() + (rect.height() - kStatusIconSize) / 2,
+                              statusWidth, kStatusIconSize),
+                        mode, state);
+        painter->restore();
     }
     if (hover > 0.0)
     {
-        if (instance && !instance->isRunning())
-        {
-            painter->save();
-            painter->setOpacity(painter->opacity() * hover);
-            paintPlayButton(painter, opt);
-            painter->restore();
-        }
+        painter->save();
+        painter->setOpacity(painter->opacity() * hover);
+        paintPlayButton(painter, opt);
+        painter->restore();
     }
 }
 
@@ -582,40 +491,16 @@ void ListViewDelegate::paintPlayButton(QPainter* painter,
                                        const QStyleOptionViewItem& opt) const
 {
     const QRect button = playRect(opt);
-    const QColor accent = opt.palette.color(QPalette::Highlight);
-    const QString label =
-        QCoreApplication::translate("ListViewDelegate", "Jouer");
-
-    QFont playFont = opt.font;
-    playFont.setWeight(QFont::DemiBold);
-    const QFontMetrics playMetrics(playFont);
-    const int iconSide = 14;
-    const int gap = 6;
-    const int contentWidth = iconSide + gap + playMetrics.horizontalAdvance(label);
-
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setBrush(accent);
-    painter->setPen(Qt::NoPen);
-    painter->drawRoundedRect(QRectF(button), kListRadius, kListRadius);
-
-    // Texte contraste sur l'accent (luma Rec.601 : clair -> texte sombre).
-    const qreal luma = 0.299 * accent.red() + 0.587 * accent.green() +
-                       0.114 * accent.blue();
-    painter->setPen(luma > 140.0 ? QPen(Qt::black) : QPen(Qt::white));
-
-    const int left = button.left() + (button.width() - contentWidth) / 2;
-    const int centerY = button.center().y();
-    // Glyphe sombre : l'icone claire du theme disparait sur l'accent.
+    // Un anneau de la couleur de la carte : le texte passe dessous.
+    painter->setPen(QPen(opt.palette.color(QPalette::Base), 6));
+    painter->setBrush(opt.palette.color(QPalette::Highlight));
+    painter->drawEllipse(QRectF(button).adjusted(-3, -3, 3, 3));
+    painter->restore();
     static const QIcon playIcon(
         QStringLiteral(":/icons/anymc/scalable/ui-play-on-accent.svg"));
-    playIcon.paint(painter, QRect(left, centerY - iconSide / 2, iconSide, iconSide),
-               Qt::AlignCenter, QIcon::Normal, QIcon::Off);
-    painter->setFont(playFont);
-    painter->drawText(QRect(left + iconSide + gap, button.top(), contentWidth,
-                            button.height()),
-                      Qt::AlignVCenter | Qt::AlignLeft, label);
-    painter->restore();
+    playIcon.paint(painter, button.adjusted(10, 10, -10, -10));
 }
 
 void ListViewDelegate::paintListRow(QPainter* painter,
@@ -745,10 +630,9 @@ QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem&,
 QRect ListViewDelegate::playRect(const QStyleOptionViewItem& option) const
 {
     const QRect& rect = option.rect;
-    // Carte 200x220 : bouton ancre sous le bord interieur bas.
-    return QRect(rect.left() + kGridPadding,
-                 rect.top() + rect.height() - kGridPadding - kPlayHeight,
-                 rect.width() - kGridPadding * 2, kPlayHeight);
+    return QRect(rect.right() - kGridPadding - kPlaySize + 1,
+                 rect.top() + (rect.height() - kPlaySize) / 2, kPlaySize,
+                 kPlaySize);
 }
 
 QRect ListViewDelegate::menuRect(const QStyleOptionViewItem& option) const
@@ -826,8 +710,7 @@ void ListViewDelegate::updateEditorGeometry(QWidget* editor,
     }
     else
     {
-        // Carte : texte sous l'icone, au-dessus de la bordure basse.
-        textRect.adjust(0, kGridIconSize + kGridPadding, 0, -kGridPadding);
+        textRect.adjust(kGridPadding + kGridIconSize + kGridGap, 8, -8, -8);
     }
     editor->setGeometry(textRect);
 }
@@ -837,9 +720,7 @@ void ListViewDelegate::setEditorData(QWidget* editor,
 {
     auto text = index.data(Qt::EditRole).toString();
     QTextEdit* realeditor = qobject_cast<NoReturnTextEdit*>(editor);
-    realeditor->setAlignment(m_mode == InstanceViewMode::List
-                                 ? (Qt::AlignLeft | Qt::AlignVCenter)
-                                 : (Qt::AlignHCenter | Qt::AlignTop));
+    realeditor->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     realeditor->append(text);
     realeditor->selectAll();
     realeditor->document()->clearUndoRedoStacks();

@@ -82,10 +82,6 @@ public:
     virtual bool shouldDisplay() const override;
     void runningStateChanged(bool running) override;
 
-public slots:
-    bool onSelectionChanged(const QModelIndex& current,
-                            const QModelIndex& previous) override;
-
 private slots:
     void removeItem() override;
 

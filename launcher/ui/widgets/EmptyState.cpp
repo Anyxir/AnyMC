@@ -1,12 +1,14 @@
 /* AnyMC Launcher — etat vide partage (spec 3). */
 #include "EmptyState.h"
 
+#include "../Motion.h"
 #include "../themes/AnyMCStyle.h"
 
 #include <QGraphicsOpacityEffect>
 #include <QIcon>
 #include <QLabel>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 namespace
@@ -27,6 +29,7 @@ EmptyState::EmptyState(QWidget* parent)
     : QWidget(parent)
 {
     setObjectName("emptyState");
+    setAttribute(Qt::WA_StyledBackground, true);
 
     m_layout = new QVBoxLayout(this);
     m_layout->setAlignment(Qt::AlignCenter);
@@ -54,6 +57,15 @@ EmptyState::EmptyState(QWidget* parent)
 
     m_action = nullptr;
     m_secondaryAction = nullptr;
+}
+
+void EmptyState::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    // La place de l icone n est connue qu apres la mise en page.
+    QTimer::singleShot(0, m_iconLabel, [this]() {
+        Motion::slideFrom(m_iconLabel, QPoint(0, 16), 520);
+    });
 }
 
 void EmptyState::setIcon(const QIcon& icon)

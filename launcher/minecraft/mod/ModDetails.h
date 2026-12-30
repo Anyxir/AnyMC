@@ -37,6 +37,7 @@
 
 #include <memory>
 
+#include <QImage>
 #include <QString>
 #include <QStringList>
 
@@ -73,6 +74,10 @@ struct ModDetails
     /* List of the author's names */
     QStringList authors = {};
 
+    /* Icon path in the JAR, then the icon itself */
+    QString icon_path = {};
+    QImage icon = {};
+
     /* Installation status of the mod */
     ModStatus status = ModStatus::Unknown;
 
@@ -90,6 +95,8 @@ struct ModDetails
           homeurl(other.homeurl),
           description(other.description),
           authors(other.authors),
+          icon_path(other.icon_path),
+          icon(other.icon),
           status(other.status)
     {
     }
@@ -103,6 +110,8 @@ struct ModDetails
         this->homeurl = other.homeurl;
         this->description = other.description;
         this->authors = other.authors;
+        this->icon_path = other.icon_path;
+        this->icon = other.icon;
         this->status = other.status;
 
         return *this;
@@ -117,6 +126,8 @@ struct ModDetails
         this->homeurl = other.homeurl;
         this->description = other.description;
         this->authors = other.authors;
+        this->icon_path = other.icon_path;
+        this->icon = other.icon;
         this->status = other.status;
 
         return *this;

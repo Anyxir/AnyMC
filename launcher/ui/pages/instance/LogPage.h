@@ -50,6 +50,7 @@ namespace Ui
 {
 class LogPage;
 }
+class QLabel;
 class QTextCharFormat;
 class LogFormatProxyModel;
 
@@ -99,6 +100,7 @@ private slots:
 private:
     void modelStateToUI();
     void UIToModelState();
+    void explain();
     void setInstanceLaunchTaskChanged(shared_qobject_ptr<LaunchTask> proc,
                                       bool initial);
 
@@ -108,5 +110,6 @@ private:
     shared_qobject_ptr<LaunchTask> m_process;
 
     LogFormatProxyModel* m_proxy;
+    QLabel* m_explanation;
     shared_qobject_ptr<LogModel> m_model;
 };
