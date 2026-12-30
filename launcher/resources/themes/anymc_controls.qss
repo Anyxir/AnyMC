@@ -1,0 +1,324 @@
+/* AnyMC Launcher — composants fins (design system v3, spec sections 2-3).
+ *
+ * Fusionne a anymc_theme.qss au chargement : DarkTheme::appStyleSheet lit
+ * les deux ressources et les concatene (anymc_theme.qrc).
+ * Tokens : voir l'en-tete de anymc_theme.qss — aucune couleur hors tokens.
+ *
+ * Pastilles du toggle : ui-switch-off.svg / ui-switch-on.svg. Comme les
+ * icones du theme, la couleur de la pastille vit dans le SVG (blanc #f6f1e7
+ * = texte, fonce #1c1507 = on-accent) ; le rail est pilote ici en QSS.
+ *
+ * reduced-motion (spec 2.7) : le pulsation du skeleton est coupee par
+ * AnyMCStyle::startSkeletonPulse (animations systeme desactivees sous
+ * Windows — SPI_GETCLIENTAREAANIMATION ; Qt 6.9 n'a pas
+ * QStyleHints::animationDuration()).
+ */
+
+/* ---------- Bascule (toggle) ---------- */
+QCheckBox[switch="true"]::indicator {
+    width: 36px;
+    height: 18px;
+    border: 1px solid #463b2d;
+    border-radius: 9px;
+    background-color: #2b241d;
+    image: url(:/icons/anymc/scalable/ui-switch-off.svg);
+}
+
+QCheckBox[switch="true"]:hover::indicator {
+    background-color: #3a3126;
+    border-color: #655640;
+}
+
+QCheckBox[switch="true"]:checked::indicator {
+    background-color: #dcb75f;
+    border-color: #dcb75f;
+    image: url(:/icons/anymc/scalable/ui-switch-on.svg);
+}
+
+QCheckBox[switch="true"]:checked:hover::indicator {
+    background-color: #ecca7c;
+    border-color: #ecca7c;
+}
+
+QCheckBox[switch="true"]:disabled::indicator {
+    background-color: #27211b;
+    border-color: #3a3126;
+    image: url(:/icons/anymc/scalable/ui-switch-off.svg);
+}
+
+QCheckBox[switch="true"]:checked:disabled::indicator {
+    background-color: #7a6435;
+    border-color: #7a6435;
+    image: url(:/icons/anymc/scalable/ui-switch-on.svg);
+}
+
+/* ---------- Badges / pastilles (spec 3 : texte + pastille, jamais la seule couleur) ---------- */
+QLabel#badge {
+    background-color: #27211b;
+    border: 1px solid #3a3126;
+    border-radius: 6px;
+    padding: 2px 8px;
+    color: #c9c0b0;
+    font-size: 8pt;
+    font-weight: 600;
+}
+
+QLabel#badge[variant="success"] {
+    border-color: #5f4d28;
+    background-color: #33291a;
+    color: #dcb75f;
+}
+
+QLabel#badge[variant="warning"] {
+    color: #e8a33d;
+}
+
+QLabel#badge[variant="info"] {
+    color: #4d9fff;
+}
+
+QLabel#badge[variant="danger"] {
+    background-color: #3a1d1d;
+    border-color: #a33a3a;
+    color: #e5484d;
+}
+
+QLabel#badge[variant="neutral"] {
+    color: #c9c0b0;
+}
+
+/* ---------- Skeleton (spec 3 : placeholder pulse 1,2 s) ---------- */
+QLabel#skeleton,
+QFrame#skeleton,
+QWidget#skeleton {
+    background-color: #27211b;
+    border: none;
+    border-radius: 6px;
+}
+
+QLabel#skeleton[pulse="high"],
+QFrame#skeleton[pulse="high"],
+QWidget#skeleton[pulse="high"] {
+    background-color: #2e2720;
+}
+
+/* ---------- Etat vide (spec 3 : EmptyState) ---------- */
+#emptyState {
+    background-color: rgba(25, 21, 17, 232);
+    border: 1px solid rgba(255, 240, 210, 23);
+    border-radius: 20px;
+}
+
+#taskPopover #emptyState {
+    background: transparent;
+    border: none;
+}
+
+#emptyStateIcon {
+    background: transparent;
+}
+
+#emptyStateTitle {
+    background: transparent;
+    color: #f6f1e7;
+    font-size: 12pt;
+    font-weight: 600;
+}
+
+#emptyStateSubtitle {
+    background: transparent;
+    color: #c9c0b0;
+    font-size: 9.5pt;
+}
+
+/* ---------- Curseurs (spec 3 : groove border-subtle, handle blanc bord accent) ---------- */
+QSlider::handle:horizontal {
+    background: #f6f1e7;
+    border: 1px solid #dcb75f;
+    width: 12px;
+    height: 12px;
+    margin: -4px 0;
+    border-radius: 6px;
+}
+
+QSlider::handle:horizontal:hover {
+    background: #dcb75f;
+    border-color: #dcb75f;
+}
+
+QSlider::handle:vertical {
+    background: #f6f1e7;
+    border: 1px solid #dcb75f;
+    width: 12px;
+    height: 12px;
+    margin: 0 -4px;
+    border-radius: 6px;
+}
+
+QSlider::handle:vertical:hover {
+    background: #dcb75f;
+    border-color: #dcb75f;
+}
+
+QSlider:disabled::groove:horizontal,
+QSlider:disabled::groove:vertical {
+    background-color: #27211b;
+}
+
+QSlider:disabled::fill:horizontal {
+    background-color: #7a6435;
+}
+
+QSlider:disabled::handle:horizontal,
+QSlider:disabled::handle:vertical {
+    background-color: #766c5e;
+    border-color: #3a3126;
+}
+
+/* ---------- Etats manquants des controles (5 etats, spec 3) ---------- */
+QLineEdit:hover,
+QPlainTextEdit:hover,
+QTextEdit:hover,
+QSpinBox:hover,
+QDoubleSpinBox:hover,
+QDateTimeEdit:hover,
+QKeySequenceEdit:hover,
+QComboBox:hover {
+    border-color: #655640;
+}
+
+/* Hover apres focus : la derniere regle gagne, le focus reste accent. */
+QLineEdit:focus,
+QPlainTextEdit:focus,
+QTextEdit:focus,
+QSpinBox:focus,
+QDoubleSpinBox:focus,
+QDateTimeEdit:focus,
+QKeySequenceEdit:focus,
+QComboBox:focus {
+    border-color: #dcb75f;
+}
+
+QLineEdit:hover:disabled,
+QPlainTextEdit:hover:disabled,
+QTextEdit:hover:disabled,
+QSpinBox:hover:disabled,
+QDoubleSpinBox:hover:disabled,
+QDateTimeEdit:hover:disabled,
+QComboBox:hover:disabled {
+    border-color: #3a3126;
+}
+
+QComboBox QAbstractItemView::item:hover {
+    background-color: #2d261e;
+    color: #f6f1e7;
+}
+
+QCheckBox::indicator:disabled {
+    background-color: #27211b;
+    border-color: #3a3126;
+}
+
+QRadioButton::indicator:disabled {
+    background-color: #27211b;
+    border-color: #3a3126;
+}
+
+QTabBar::tab:disabled {
+    background-color: #27211b;
+    color: #766c5e;
+}
+
+/* ---------- Toasts (spec 3 : notifications ephermeres en bas a droite) ---------- */
+#toastHost {
+    background: transparent;
+    border: none;
+}
+
+QFrame#toast {
+    background-color: #27211b;
+    border: 1px solid #463b2d;
+    border-radius: 10px;
+}
+
+QFrame#toast[variant="success"] {
+    border-color: #dcb75f;
+}
+
+QFrame#toast[variant="warning"] {
+    border-color: #e8a33d;
+}
+
+QFrame#toast[variant="danger"] {
+    border-color: #e5484d;
+}
+
+QFrame#toast[variant="info"] {
+    border-color: #4d9fff;
+}
+
+#toastIcon {
+    background: transparent;
+}
+
+#toastMessage {
+    background: transparent;
+    color: #f6f1e7;
+    font-size: 9.5pt;
+}
+
+QPushButton#toastClose {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    color: #a1978a;
+    padding: 4px;
+}
+
+QPushButton#toastClose:hover {
+    background-color: #3a3126;
+    color: #f6f1e7;
+}
+
+/* ---------- Popover des taches (sidebar) ---------- */
+QFrame#taskPopover {
+    background-color: #1c1814;
+    border: 1px solid #3a3126;
+    border-radius: 12px;
+}
+
+#taskPopoverTitle {
+    background: transparent;
+    color: #f6f1e7;
+    font-size: 10.5pt;
+    font-weight: 600;
+}
+
+#taskPopoverBody {
+    background: transparent;
+}
+
+QFrame#taskResultLine {
+    background-color: #211c17;
+    border: 1px solid #2e2720;
+    border-radius: 6px;
+}
+
+#taskResultTitle {
+    background: transparent;
+    color: #f6f1e7;
+    font-size: 9.5pt;
+}
+
+/* ---------- Ligne de tache (DownloadRow, reutilisee dans le popover) ---------- */
+#downloadRow {
+    background-color: #1c1814;
+    border: 1px solid #3a3126;
+    border-radius: 6px;
+}
+
+#downloadStatus {
+    color: #b5ab9c;
+    font-size: 9pt;
+    background: transparent;
+}

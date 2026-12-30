@@ -1,0 +1,53 @@
+/* ---------- Rail de navigation (le verre est peint par GlassPanel) ---------- */
+#anymcSidebarLogo {
+    background: transparent;
+}
+
+#anymcSidebarIndicator {
+    background-color: rgba(220, 183, 95, 51);
+    border-radius: 18px;
+}
+
+#anymcSidebarEntry,
+#anymcSidebarTasks {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    color: #e6dfd2;
+    font-size: 8.5pt;
+    padding: 5px 0;
+}
+
+#anymcSidebarEntry:hover,
+#anymcSidebarTasks:hover,
+#anymcSidebarTasks:checked {
+    background-color: rgba(255, 240, 210, 20);
+    color: #f6f1e7;
+}
+
+#anymcSidebarEntry:checked {
+    background-color: transparent;
+    color: #f0d58e;
+}
+
+#anymcSidebarEntry:focus,
+#anymcSidebarTasks:focus,
+#railAccount:focus {
+    border-color: #f0d58e;
+}
+
+/* Compte actif : la face du skin, ou l'icone « aucun compte ». */
+#railAccount {
+    background-color: rgba(255, 240, 210, 20);
+    border: 1px solid rgba(255, 238, 200, 40);
+    border-radius: 13px;
+    padding: 0;
+}
+
+#railAccount:hover {
+    background-color: rgba(255, 240, 210, 40);
+}
+
+#railAccount::menu-indicator {
+    image: none;
+}

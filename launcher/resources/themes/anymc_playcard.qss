@@ -1,0 +1,82 @@
+/* AnyMC — dock de lancement (le verre est peint par GlassPanel). */
+#playCardIcon,
+#playCardTitle,
+#playCardMeta {
+    background: transparent;
+}
+
+#playCardTitle {
+    color: #f6f1e7;
+    font-size: 11pt;
+    font-weight: 600;
+}
+
+#playCardMeta {
+    color: #e6dfd2;
+    font-size: 9pt;
+}
+
+#playCardMeta[running="true"] {
+    color: #f0d58e;
+    font-weight: 600;
+}
+
+/* Jouer : l element le plus visible de la page. */
+#playCardPlay {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ecca7c, stop:1 #d2a94c);
+    border: 1px solid #ecca7c;
+    border-radius: 21px;
+    color: #1c1507;
+    font-size: 11pt;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 0 22px;
+}
+
+#playCardPlay:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f3d892, stop:1 #dcb75f);
+}
+
+#playCardPlay:pressed {
+    background-color: #c29f4a;
+}
+
+#playCardPlay:focus {
+    border-color: #fff6df;
+}
+
+/* Partie en cours : l action devient secondaire, le dock porte la lumiere. */
+#playCardPlay[running="true"] {
+    background-color: rgba(20, 15, 8, 150);
+    border-color: #dcb75f;
+    color: #f6f1e7;
+}
+
+#playCardPlay[running="true"]:hover {
+    background-color: rgba(69, 55, 30, 200);
+}
+
+#playCardEdit {
+    background-color: rgba(255, 240, 210, 26);
+    border: 1px solid rgba(255, 240, 210, 40);
+    border-radius: 21px;
+    color: #f6f1e7;
+    font-size: 10.5pt;
+    min-height: 40px;
+    padding: 0 18px;
+}
+
+#playCardEdit:hover {
+    background-color: rgba(255, 240, 210, 50);
+}
+
+#playCardEdit:focus {
+    border-color: #f0d58e;
+}
+
+#playCardPlay:disabled,
+#playCardEdit:disabled {
+    background-color: rgba(20, 15, 8, 90);
+    border-color: rgba(255, 240, 210, 20);
+    color: #a1978a;
+}

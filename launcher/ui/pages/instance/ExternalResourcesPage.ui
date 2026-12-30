@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ExternalResourcesPage</class>
+ <widget class="QMainWindow" name="ExternalResourcesPage">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1042</width>
+    <height>501</height>
+   </rect>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QGridLayout" name="gridLayout">
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
+    <item row="0" column="1" colspan="3">
+     <layout class="QHBoxLayout" name="headerLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <item>
+       <widget class="QLineEdit" name="filterEdit">
+        <property name="clearButtonEnabled">
+         <bool>true</bool>
+        </property>
+        <property name="placeholderText">
+         <string>Filtrer</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item row="1" column="1" colspan="3">
+     <widget class="ModListView" name="treeView">
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+      <property name="acceptDrops">
+       <bool>true</bool>
+      </property>
+      <property name="dragDropMode">
+       <enum>QAbstractItemView::DragDropMode::DropOnly</enum>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="WideBar" name="actionsToolbar">
+   <property name="windowTitle">
+    <string>Actions</string>
+   </property>
+   <property name="toolButtonStyle">
+    <enum>Qt::ToolButtonStyle::ToolButtonTextOnly</enum>
+   </property>
+   <attribute name="toolBarArea">
+    <enum>RightToolBarArea</enum>
+   </attribute>
+   <attribute name="toolBarBreak">
+    <bool>false</bool>
+   </attribute>
+   <addaction name="actionAddItem"/>
+   <addaction name="actionDisableUpdates"/>
+   <addaction name="separator"/>
+   <addaction name="actionRemoveItem"/>
+   <addaction name="actionEnableItem"/>
+   <addaction name="actionDisableItem"/>
+   <addaction name="actionViewConfigs"/>
+   <addaction name="actionViewFolder"/>
+  </widget>
+  <action name="actionAddItem">
+   <property name="text">
+    <string>Ajouter un fichier</string>
+   </property>
+   <property name="toolTip">
+    <string>Ajouter un fichier déjà téléchargé</string>
+   </property>
+  </action>
+  <action name="actionRemoveItem">
+   <property name="text">
+    <string>Supprimer</string>
+   </property>
+   <property name="toolTip">
+    <string>Supprimer la sélection</string>
+   </property>
+  </action>
+  <action name="actionEnableItem">
+   <property name="text">
+    <string>Activer</string>
+   </property>
+   <property name="toolTip">
+    <string>Activer la sélection</string>
+   </property>
+  </action>
+  <action name="actionDisableItem">
+   <property name="text">
+    <string>Désactiver</string>
+   </property>
+   <property name="toolTip">
+    <string>Désactiver la sélection</string>
+   </property>
+  </action>
+  <action name="actionViewConfigs">
+   <property name="text">
+    <string>Dossier de configuration</string>
+   </property>
+   <property name="toolTip">
+    <string>Ouvrir le dossier config de l'instance</string>
+   </property>
+  </action>
+  <action name="actionViewFolder">
+   <property name="text">
+    <string>Ouvrir le dossier</string>
+   </property>
+  </action>
+  <action name="actionDownloadItem">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Autres sources...</string>
+   </property>
+   <property name="toolTip">
+    <string>Télécharger depuis une autre source</string>
+   </property>
+  </action>
+  <action name="actionUpdateItem">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Mettre à jour</string>
+   </property>
+   <property name="toolTip">
+    <string>Mettre à jour la sélection, ou tout si rien n'est sélectionné</string>
+   </property>
+  </action>
+  <action name="actionDisableUpdates">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Bloquer les mises à jour</string>
+   </property>
+   <property name="toolTip">
+    <string>Ne plus proposer de mise à jour pour la sélection</string>
+   </property>
+  </action>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>ModListView</class>
+   <extends>QTreeView</extends>
+   <header>ui/widgets/ModListView.h</header>
+  </customwidget>
+  <customwidget>
+   <class>WideBar</class>
+   <extends>QToolBar</extends>
+   <header>ui/widgets/WideBar.h</header>
+  </customwidget>
+ </customwidgets>
+ <tabstops>
+  <tabstop>treeView</tabstop>
+  <tabstop>filterEdit</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>
